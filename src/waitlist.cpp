@@ -1,7 +1,9 @@
-#include "../headers/Waitlist.h"
 #include <iostream>
+#include "waitlist.hpp"
 
-void Waitlist::addParticipant(const std::string& name) {
+Waitlist::Waitlist() {}
+
+void Waitlist::addParticipant(const User name) {
     participants.push_back(name);
 }
 
@@ -11,14 +13,14 @@ void Waitlist::viewParticipants() const {
         return;
     }
 
-    for (int i = 0; i < participants.size(); i++) {
-        std::cout << i + 1 << ". " << participants[i] << std::endl;
+    for (std::size_t i = 0; i < participants.size(); i++) {
+        std::cout << i + 1 << ". " << participants[i].getName() << std::endl;
     }
 }
 
-bool Waitlist::removeParticipant(const std::string& name) {
-    for (int i = 0; i < participants.size(); i++) {
-        if (participants[i] == name) {
+bool Waitlist::removeParticipant(const User name) {
+    for (std::size_t i = 0; i < participants.size(); i++) {
+        if (participants[i].getName() == name.getName()) {
             participants.erase(participants.begin() + i);
             return true;
         }
@@ -31,9 +33,10 @@ bool Waitlist::hasParticipants() const {
     return !participants.empty();
 }
 
-std::string Waitlist::getNextParticipant() const {
+User Waitlist::getNextParticipant() const {
     if (participants.empty()) {
-        return "";
+		Participant blank = Participant(" ", " ", " ");
+        return blank;
     }
 
     return participants[0];
