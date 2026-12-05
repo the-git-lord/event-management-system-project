@@ -125,7 +125,7 @@ void Waitlist::registerMenu(Event& event) {
 
     Participant user = Participant(name, " ", " ");
 
-    if (event.registerParticipant(user) == 0) {
+    if (event.addParticipant(user) == RegisterCode::ADDED_TO_EVENT) {
         std::cout << name << " was registered for the event." << std::endl;
     }
 }
