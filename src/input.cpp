@@ -119,7 +119,9 @@ void EventEditInput::setCapacity(Event& event) {
         std::string extra;
 
         std::cout << "Set Capacity: ";
-        std::getline(std::cin, entry);
+        if (!std::getline(std::cin, entry)) {
+    return;
+}
 
         std::istringstream input(entry);
 
@@ -133,7 +135,9 @@ void EventEditInput::setCapacity(Event& event) {
         std::cout << "You entered " << capacity
                   << " participants. Is this correct? (y/n): ";
 
-        std::getline(std::cin, answer);
+        if (!std::getline(std::cin, answer)) {
+    return;
+}
 
         if (answer == "y" || answer == "Y") {
             event.setCapacity(capacity);
@@ -222,14 +226,17 @@ void EventEditInput::setLocation(Event& event) {
     event.setLocation(building, room);
 }
 
-void EventEditInput::chooseEventToEdit(std::vector<Event>& EventVector) {
+
+Event* EventEditInput::selectEvent(
+    std::vector<Event>& EventVector) {
+
     if (EventVector.empty()) {
-        std::cout << "No events available to edit.\n";
-        return;
+        std::cout << "No events available.\n";
+        return nullptr;
     }
 
     while (true) {
-        std::cout << "\n===== Select Event to Edit =====\n";
+        std::cout << "\n===== Select Event =====\n";
 
         for (size_t i = 0; i < EventVector.size(); i++) {
             std::cout << "[" << i << "] "
@@ -238,36 +245,44 @@ void EventEditInput::chooseEventToEdit(std::vector<Event>& EventVector) {
 
         std::cout << "Enter event number (-1 to go back): ";
 
+        std::string entry, extra;
         int choice;
 
-        if (!(std::cin >> choice)) {
-            if (std::cin.eof()) {
-                return;
-            }
+        if (!std::getline(std::cin, entry)) {
+            return nullptr;
+        }
 
-            std::cin.clear();
-            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+        std::istringstream input(entry);
 
+        if (!(input >> choice) || (input >> extra)) {
             std::cout << "Invalid input. Please enter a number.\n";
             continue;
         }
 
-        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
-
         if (choice == -1) {
-            std::cout << "Returning to main menu.\n";
-            return;
+            return nullptr;
         }
 
-        if (choice < 0 || static_cast<size_t>(choice) >= EventVector.size()) {
-            std::cout << "Invalid event number. Please try again.\n";
+        if (choice < 0 ||
+            static_cast<size_t>(choice) >= EventVector.size()) {
+            std::cout << "Invalid event number. Try again.\n";
             continue;
         }
 
-        EventEditInput::editEvent(EventVector.at(choice));
-        return;
+        return &EventVector.at(choice);
     }
 }
+
+void EventEditInput::chooseEventToEdit(
+    std::vector<Event>& EventVector) {
+
+    Event* event = selectEvent(EventVector);
+
+    if (event != nullptr) {
+        editEvent(*event);
+    }
+}
+
 
 void EventEditInput::editEvent(Event& event) {
     EventEditInput setter;

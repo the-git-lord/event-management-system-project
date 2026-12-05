@@ -13,6 +13,7 @@ private:
 	bool setEndTime(Event& event);
 	void setLocation(Event& event);
 public:
+	static Event* selectEvent(std::vector<Event>& EventVector);
 	static void createEvent(std::vector<Event>& EventVector);
 	static void chooseEventToEdit(std::vector<Event>& EventVector);
 	static void editEvent(Event& event);

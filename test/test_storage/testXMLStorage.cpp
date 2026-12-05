@@ -204,3 +204,45 @@ TEST_F(XMLStorageTest, SpecialCharactersInXML) {
     EXPECT_EQ(loaded[0].getName(),
               "Research & Development <Workshop>");
 }
+
+TEST_F(XMLStorageTest, RejectInvalidCalendarDate) {
+    Event event = createSampleEvent();
+
+    event.setStartTime(0, 10, 30, 2, 2026);
+    event.setEndTime(0, 12, 30, 2, 2026);
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, AcceptLeapYearDate) {
+    Event event = createSampleEvent();
+
+    event.setStartTime(0, 10, 29, 2, 2028);
+    event.setEndTime(0, 12, 29, 2, 2028);
+
+    std::vector<Event> events{event};
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_EQ(loaded[0].getStartTime()->tm_mday, 29);
+}
+
+TEST_F(XMLStorageTest, PreventLossOfRegisteredParticipants) {
+    Event event = createSampleEvent();
+
+    Participant user("Alice Brown", "alicebrown", "test");
+
+    ASSERT_EQ(event.addParticipant(user),
+              RegisterCode::ADDED_TO_EVENT);
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}

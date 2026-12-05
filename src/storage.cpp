@@ -114,6 +114,10 @@ bool XMLStorage::saveEvents(
     doc.InsertEndChild(root);
 
     for (Event& event : events) {
+        if (event.getEnrolledSize() > 0 ||
+    event.Waitlist::hasParticipants()) {
+    return false;
+    }
     if (event.getName().empty() ||
         event.getCapacity() == 0 ||
         !validTime(event.getStartTime()) ||
