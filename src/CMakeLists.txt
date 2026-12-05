@@ -63,7 +63,18 @@ target_include_directories(Input
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
 )
+add_library(Storage storage.cpp)
 
+target_link_libraries(Storage
+  PUBLIC
+  Event
+  tinyxml2::tinyxml2
+)
+
+target_include_directories(Storage
+  PUBLIC
+  ${PROJECT_SOURCE_DIR}/headers
+)
 add_executable(runapp main.cpp)
 target_link_libraries(runapp
   PRIVATE
@@ -74,6 +85,7 @@ target_link_libraries(runapp
   Report
   UI
   Input
+  Storage
 )
 
 target_include_directories(runapp
