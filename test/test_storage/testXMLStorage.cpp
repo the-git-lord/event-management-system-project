@@ -335,3 +335,44 @@ TEST_F(XMLStorageTest, PreservePasswordCredentials) {
     EXPECT_FALSE(restored.login("alicebrown", "wrongpassword"));
     EXPECT_TRUE(restored.login("alicebrown", "test123"));
 }
+
+TEST_F(XMLStorageTest, RejectInvalidParticipantUsername) {
+    Event event = createSampleEvent();
+
+    Participant user("Alice Brown", "", "test123");
+
+    ASSERT_EQ(event.addParticipant(user),
+              RegisterCode::ADDED_TO_EVENT);
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, RejectDuplicateWaitlistUsernames) {
+    Event event = createSampleEvent();
+
+    Participant user("Alice Brown", "alicebrown", "test123");
+
+    ASSERT_TRUE(event.Waitlist::addParticipant(user));
+    ASSERT_TRUE(event.addPriorityParticipant(user));
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, RejectDuplicateEnrolledAndWaitlistedUser) {
+    Event event = createSampleEvent();
+
+    Participant user("Alice Brown", "alicebrown", "test123");
+
+    ASSERT_EQ(event.addParticipant(user),
+              RegisterCode::ADDED_TO_EVENT);
+
+    ASSERT_TRUE(event.Waitlist::addParticipant(user));
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}

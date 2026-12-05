@@ -170,6 +170,35 @@ std::optional<User> loadParticipant(
     );
 }
 
+bool validParticipant(const User& user) {
+    if (user.getName().empty() ||
+        user.getUsername().empty() ||
+        user.getRole() != Role::PARTICIPANT ||
+        user.getWarningCount() < 0) {
+        return false;
+    }
+
+    if (user.getUsername().find_first_of(" \t\r\n")
+        != std::string::npos) {
+        return false;
+    }
+
+    std::string salt = user.getPasswordSalt();
+    std::string hash = user.getPasswordHash();
+
+    if (salt.size() != 32 ||
+        hash.size() != 64 ||
+        salt.find_first_not_of("0123456789abcdef")
+            != std::string::npos ||
+        hash.find_first_not_of("0123456789abcdef")
+            != std::string::npos) {
+        return false;
+    }
+
+    return true;
+}
+
+
 auto timeKey(const std::tm* time) {
     return std::make_tuple(
         time->tm_year,
@@ -232,29 +261,53 @@ bool XMLStorage::saveEvents(
 
         element->InsertEndChild(locationElement);
 
-XMLElement* registered = doc.NewElement("RegisteredParticipants");
 
-for (const User& user : event.getParticipants()) {
-    saveParticipant(doc, registered, user);
-}
+        std::set<std::string> usernames;
 
-element->InsertEndChild(registered);
+        if (event.getEnrolledSize() > event.getCapacity()) {
+            return false;
+        }
 
-XMLElement* regular = doc.NewElement("RegularWaitlist");
+        XMLElement* registered = doc.NewElement("RegisteredParticipants");
 
-for (const User& user : event.getRegularParticipants()) {
-    saveParticipant(doc, regular, user);
-}
+        for (const User& user : event.getParticipants()) {
+            if (!validParticipant(user) ||
+                user.isBanned() ||
+                !usernames.insert(user.getUsername()).second) {
+                return false;
+            }
 
-element->InsertEndChild(regular);
+            saveParticipant(doc, registered, user);
+        }
 
-XMLElement* priority = doc.NewElement("PriorityWaitlist");
+        element->InsertEndChild(registered);
 
-for (const User& user : event.getPriorityParticipants()) {
-    saveParticipant(doc, priority, user);
-}
+        XMLElement* regular = doc.NewElement("RegularWaitlist");
 
-element->InsertEndChild(priority);
+        for (const User& user : event.getRegularParticipants()) {
+            if (!validParticipant(user) ||
+                !usernames.insert(user.getUsername()).second) {
+                return false;
+            }
+
+            saveParticipant(doc, regular, user);
+        }
+
+        element->InsertEndChild(regular);
+
+        XMLElement* priority = doc.NewElement("PriorityWaitlist");
+
+        for (const User& user : event.getPriorityParticipants()) {
+            if (!validParticipant(user) ||
+                !usernames.insert(user.getUsername()).second) {
+                return false;
+            }
+
+            saveParticipant(doc, priority, user);
+        }
+
+        element->InsertEndChild(priority);
+
 
         root->InsertEndChild(element);
     }
