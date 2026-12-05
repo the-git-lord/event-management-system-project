@@ -19,3 +19,16 @@ target_link_libraries(TestWaitlistParticipant
 include(GoogleTest)
 gtest_discover_tests(TestWaitlistHandling)
 gtest_discover_tests(TestWaitlistParticipant)
+add_executable(TestExtendedWaitlist test_waitlist.cpp)
+
+target_link_libraries(TestExtendedWaitlist
+  PRIVATE
+  Event
+  Waitlist
+  EventCreationHelperFunctions
+  GTest::gtest_main
+)
+
+gtest_discover_tests(TestExtendedWaitlist
+  TEST_PREFIX Extended.
+)

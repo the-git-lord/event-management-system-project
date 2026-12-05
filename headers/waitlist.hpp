@@ -1,20 +1,30 @@
 #include <iostream>
 #include <string>
-#include <vector>
+#include <list>
 
 #include "user.hpp"
 
+class Event;
 class Waitlist {
 private:
-	std::vector<User> participants;
+    std::list<User> participants;
+    std::list<User> priorityParticipants;
+    std::list<User> cancelledParticipants;
+    int waitlistCapacity;
 
 public:
-	Waitlist();
-	
-    void addParticipant(const User name);
-    void viewParticipants() const;
+    Waitlist();
+
+    bool addParticipant(const User name);
+    bool addPriorityParticipant(const User name);
     bool removeParticipant(const User name);
     bool hasParticipants() const;
-	User getNextParticipant() const;
+    User getNextParticipant() const;
     int getSize() const;
+    bool isFull() const;
+    User promoteParticipant();
+    void cancelWaitlistMenu();
+    void trackCancellation(const User name);
+    void joinWaitlistMenu();
+    void registerMenu(Event& event);
 };
