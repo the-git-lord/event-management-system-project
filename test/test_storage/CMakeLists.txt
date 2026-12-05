@@ -7,4 +7,6 @@ target_link_libraries(TestXMLStorage
 )
 
 include(GoogleTest)
-gtest_discover_tests(TestXMLStorage)
+gtest_discover_tests(TestXMLStorage
+  PROPERTIES RUN_SERIAL TRUE
+)
