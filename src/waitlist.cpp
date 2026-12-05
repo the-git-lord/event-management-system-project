@@ -1,5 +1,5 @@
 #include <iostream>
-#include "waitlist.hpp"
+#include "event.hpp"
 
 Waitlist::Waitlist() {
     waitlistCapacity = 10;
@@ -7,6 +7,7 @@ Waitlist::Waitlist() {
 
 bool Waitlist::addParticipant(const User name) {
     if (isFull()) {
+        std::cout << "The waitlist is full." << std::endl;
         return false;
     }
 
@@ -16,6 +17,7 @@ bool Waitlist::addParticipant(const User name) {
 
 bool Waitlist::addPriorityParticipant(const User name) {
     if (isFull()) {
+        std::cout << "The waitlist is full." << std::endl;
         return false;
     }
 
@@ -68,4 +70,62 @@ int Waitlist::getSize() const {
 
 bool Waitlist::isFull() const {
     return getSize() >= waitlistCapacity;
+}
+
+User Waitlist::promoteParticipant() {
+    if (hasParticipants()) {
+        User next = getNextParticipant();
+        removeParticipant(next);
+        return next;
+    }
+
+    Participant blank = Participant(" ", " ", " ");
+    return blank;
+}
+void Waitlist::cancelWaitlistMenu() {
+    std::string name;
+
+    std::cout << "Enter the participant's name: ";
+    std::cin >> name;
+
+    Participant user = Participant(name, " ", " ");
+
+    if (removeParticipant(user)) {
+        trackCancellation(user);
+        std::cout << name << " has cancelled." << std::endl;
+    } else {
+        std::cout << "Participant was not found on the waitlist."
+                  << std::endl;
+    }
+}
+
+void Waitlist::trackCancellation(const User name) {
+    cancelledParticipants.push_back(name);
+}
+
+void Waitlist::joinWaitlistMenu() {
+    std::string name;
+
+    std::cout << "Enter your name: ";
+    std::cin >> name;
+
+    Participant user = Participant(name, " ", " ");
+
+    if (addParticipant(user)) {
+        std::cout << name << " was added to the waitlist."
+                  << std::endl;
+    }
+}
+
+void Waitlist::registerMenu(Event& event) {
+    std::string name;
+
+    std::cout << "Enter your name: ";
+    std::cin >> name;
+
+    Participant user = Participant(name, " ", " ");
+
+    if (event.registerParticipant(user) == 0) {
+        std::cout << name << " was registered for the event." << std::endl;
+    }
 }

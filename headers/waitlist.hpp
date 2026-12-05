@@ -4,10 +4,12 @@
 
 #include "user.hpp"
 
+class Event;
 class Waitlist {
 private:
     std::list<User> participants;
     std::list<User> priorityParticipants;
+    std::list<User> cancelledParticipants;
     int waitlistCapacity;
 
 public:
@@ -20,4 +22,9 @@ public:
     User getNextParticipant() const;
     int getSize() const;
     bool isFull() const;
+    User promoteParticipant();
+    void cancelWaitlistMenu();
+    void trackCancellation(const User name);
+    void joinWaitlistMenu();
+    void registerMenu(Event& event);
 };

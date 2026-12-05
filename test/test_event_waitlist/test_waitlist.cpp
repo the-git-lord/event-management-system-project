@@ -76,3 +76,41 @@ int main(int argc, char **argv) {
     testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
+TEST(TestWaitlistFunctionality, WaitlistPromotion) {
+    Waitlist waitlist;
+
+    User first = Participant("Michael", "A", "1");
+    User second = Participant("John", "B", "2");
+
+    waitlist.addParticipant(first);
+    waitlist.addParticipant(second);
+
+    User next = waitlist.promoteParticipant();
+
+    ASSERT_EQ(next.getName(), first.getName());
+    ASSERT_EQ(waitlist.getSize(), 1);
+}
+
+TEST(TestWaitlistFunctionality, WaitlistPriority) {
+    Waitlist waitlist;
+
+    User first = Participant("Michael", "A", "1");
+    User second = Participant("John", "B", "2");
+
+    waitlist.addParticipant(first);
+    waitlist.addPriorityParticipant(second);
+
+    User next = waitlist.promoteParticipant();
+
+    ASSERT_EQ(next.getName(), second.getName());
+    ASSERT_EQ(waitlist.getSize(), 1);
+}
+
+TEST(TestWaitlistFunctionality, WaitlistInvalidRemoval) {
+    Waitlist waitlist;
+
+    User first = Participant("Michael", "A", "1");
+
+    ASSERT_FALSE(waitlist.removeParticipant(first));
+    ASSERT_EQ(waitlist.getSize(), 0);
+}
