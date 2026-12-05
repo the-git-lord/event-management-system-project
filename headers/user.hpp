@@ -3,6 +3,9 @@
 
 #include <string>
 
+#include "report.hpp"
+#include "password.hpp"
+
 enum class Role {
     PARTICIPANT,
     ADMINISTRATOR
@@ -41,7 +44,9 @@ class User {
 protected:
     std::string name;
     std::string username;
-    std::string password;
+    // The plain test password is never stored, only a salt and the salted hash
+    std::string passwordSalt;
+    std::string passwordHash;
     Role role;
     bool loggedIn;
 
@@ -57,10 +62,18 @@ public:
     virtual ~User() = default;
 
     bool login(std::string username, std::string password);
+
+    // Log in by checking the password against the hash saved in a password file
+    bool login(const PasswordFile& file, std::string username, std::string password);
+
+    // Save this user's username, salt and hash to a password file
+    bool saveCredentials(PasswordFile& file) const;
     void logout();
 
     std::string getName() const;
     std::string getUsername() const;
+    std::string getPasswordSalt() const;
+    std::string getPasswordHash() const;
     Role getRole() const;
     bool isLoggedIn() const;
 
@@ -69,6 +82,10 @@ public:
 
     int getWarningCount() const;
     bool isBanned() const;
+
+    // File a report about another user. Must be logged in.
+    bool reportUser(ReportBoard& board, const User& reportedUser, ReportReason reason, std::string details = "");
+    
 };
 
 
