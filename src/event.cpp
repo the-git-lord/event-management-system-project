@@ -3,6 +3,7 @@
 #include "event.hpp"
 
 Event::Event() {
+	this->enrolled = 0;
     this->capacity = 0;
 
     this->startTime = (struct tm *)malloc(sizeof(struct tm));
@@ -36,14 +37,44 @@ Event::Event() {
 	this->duration = 0.0;
 }
 
-int Event::registerParticipant(User user) {
-    if (participants.size() >= capacity) {
+RegisterCode Event::addParticipant(User user) {
+	if (user.isBanned()) {
+		return RegisterCode::REJECTED_BANNED;
+	}
+	if (isEnrolled(user.getUsername())) {
+    return RegisterCode::REJECTED_ALREADY_ENROLLED;
+	}
+
+    if (getEnrolledSize() >= capacity) {
 		Waitlist::addParticipant(user);
-		return 1;
+		return RegisterCode::ADDED_TO_WAITLIST;
     }
 
-	Event::participants.push_back(user);
-	return 0;
+	Event::participants.push_front(user);
+	enrolled++;
+	return RegisterCode::ADDED_TO_EVENT;
+}
+
+bool Event::removeEnrolledParticipant(std::string username) {
+	if (!isEnrolled(username))
+		return false;
+	
+	participants.remove_if([&username](const User& user) {
+		return user.getUsername() == username;
+	});
+	enrolled--;
+
+	// TODO: move the next person off the waitlist into the open spot
+	return true;
+}
+
+bool Event::isEnrolled(std::string username) const {
+	for (const User& user : participants) {
+		if (user.getUsername() == username) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void Event::setMinute(struct tm *time, int minute) {
@@ -62,8 +93,8 @@ void Event::setDay(struct tm *time, int day) {
 }
 
 void Event::setMonth(struct tm *time, int month) {
-	if (month >= 1 && month <= 12)
-		time->tm_mon = month;	
+    if (month >= 1 && month <= 12)
+        time->tm_mon = month - 1;
 }
 
 void Event::setYear(struct tm *time, int year) {
@@ -142,9 +173,17 @@ void Event::setLocation(std::string building, std::string room) {
 void Event::setLocation(Location location) {
 	this->location = location;
 }
-	
+
+std::forward_list<User> Event::getParticipants() const {
+    return Event::participants;
+}
+
+unsigned int Event::getEnrolledSize() {
+	return enrolled;
+}
+
 std::string Event::getName() { return this->name; }
-int Event::getCapacity() { return this->capacity; }
+unsigned int Event::getCapacity() { return this->capacity; }
 struct tm* Event::getStartTime() { return this->startTime; }
 struct tm* Event::getEndTime() { return this->endTime; }
 Location Event::getLocation() { return this->location; }
@@ -155,11 +194,7 @@ double Event::getDurationDays() {
 	}
 
 	double seconds = difftime(mktime(getEndTime()), mktime(getStartTime()));
-	this->duration = seconds / 60 / 60 / 365;
+	this->duration = seconds / 60.0 / 60.0 / 24.0;
 
 	return this->duration;
-}
-
-std::vector<User> Event::getParticipants() const {
-    return participants;
 }
