@@ -398,6 +398,48 @@ bool XMLStorage::loadEvents(
 
 std::set<std::string> usernames;
 
+bool hasRegistered =
+    element->FirstChildElement("RegisteredParticipants") != nullptr;
+
+bool hasRegular =
+    element->FirstChildElement("RegularWaitlist") != nullptr;
+
+bool hasPriority =
+    element->FirstChildElement("PriorityWaitlist") != nullptr;
+
+if (hasRegistered || hasRegular || hasPriority) {
+    if (!hasRegistered || !hasRegular || !hasPriority) {
+        return false;
+    }
+}
+
+const char* sections[] = {
+    "RegisteredParticipants",
+    "RegularWaitlist",
+    "PriorityWaitlist"
+};
+
+for (const char* section : sections) {
+    XMLElement* list = element->FirstChildElement(section);
+
+    if (list == nullptr) {
+        continue;
+    }
+
+    if (list->NextSiblingElement(section) != nullptr) {
+        return false;
+    }
+
+    for (XMLElement* entry = list->FirstChildElement();
+         entry != nullptr;
+         entry = entry->NextSiblingElement()) {
+
+        if (std::string(entry->Name()) != "Participant") {
+            return false;
+        }
+    }
+}
+
 XMLElement* registered =
     element->FirstChildElement("RegisteredParticipants");
 

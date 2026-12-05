@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 #include <cstdio>
 #include <fstream>
+#include <tinyxml2.h>
 #include "storage.hpp"
 
 class XMLStorageTest : public testing::Test {
@@ -375,4 +376,70 @@ TEST_F(XMLStorageTest, RejectDuplicateEnrolledAndWaitlistedUser) {
     std::vector<Event> events{event};
 
     EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, RejectMissingParticipantSection) {
+    std::vector<Event> events{createSampleEvent()};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    tinyxml2::XMLDocument doc;
+    ASSERT_EQ(doc.LoadFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    auto* event = doc.RootElement()->FirstChildElement("Event");
+    ASSERT_NE(event, nullptr);
+
+    auto* regular = event->FirstChildElement("RegularWaitlist");
+    ASSERT_NE(regular, nullptr);
+
+    event->DeleteChild(regular);
+
+    ASSERT_EQ(doc.SaveFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    std::vector<Event> loaded;
+    EXPECT_FALSE(XMLStorage::loadEvents(loaded, filename));
+}
+
+TEST_F(XMLStorageTest, RejectDuplicateParticipantSection) {
+    std::vector<Event> events{createSampleEvent()};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    tinyxml2::XMLDocument doc;
+    ASSERT_EQ(doc.LoadFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    auto* event = doc.RootElement()->FirstChildElement("Event");
+    ASSERT_NE(event, nullptr);
+
+    event->InsertEndChild(doc.NewElement("RegularWaitlist"));
+
+    ASSERT_EQ(doc.SaveFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    std::vector<Event> loaded;
+    EXPECT_FALSE(XMLStorage::loadEvents(loaded, filename));
+}
+
+TEST_F(XMLStorageTest, RejectUnexpectedParticipantElement) {
+    std::vector<Event> events{createSampleEvent()};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    tinyxml2::XMLDocument doc;
+    ASSERT_EQ(doc.LoadFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    auto* event = doc.RootElement()->FirstChildElement("Event");
+    ASSERT_NE(event, nullptr);
+
+    auto* regular = event->FirstChildElement("RegularWaitlist");
+    ASSERT_NE(regular, nullptr);
+
+    regular->InsertEndChild(doc.NewElement("InvalidEntry"));
+
+    ASSERT_EQ(doc.SaveFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    std::vector<Event> loaded;
+    EXPECT_FALSE(XMLStorage::loadEvents(loaded, filename));
 }
