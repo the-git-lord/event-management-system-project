@@ -31,6 +31,7 @@ private:
 	unsigned int capacity;
 	struct tm *startTime;
 	struct tm *endTime;
+	struct tm *deadline;
 	Location location;
 	double duration;
 
@@ -45,7 +46,7 @@ public:
 	Event();
 	virtual ~Event() = default;
 	
-	RegisterCode addParticipant(User name);
+	virtual RegisterCode addParticipant(User name);
 	bool removeEnrolledParticipant(std::string username);
 	bool isEnrolled(std::string username) const;
 	
@@ -66,6 +67,7 @@ public:
 	struct tm* getEndTime();
 	Location getLocation();
 	double getDurationDays();
+	int getRemainingCapacity();
 };
 
 #endif

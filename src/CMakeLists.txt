@@ -1,4 +1,10 @@
-add_library(Event event.cpp)
+add_library(Event
+  events/event.cpp
+  events/workshop.cpp
+  events/conference.cpp
+  events/training.cpp
+  events/community.cpp
+)
 target_link_libraries(Event
   PRIVATE
   User
@@ -7,6 +13,7 @@ target_link_libraries(Event
 target_include_directories(Event
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
+  ${PROJECT_SOURCE_DIR}/headers/events
 )
 
 add_library(Waitlist waitlist.cpp)
@@ -17,6 +24,7 @@ target_link_libraries(Waitlist
 target_include_directories(Waitlist
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
+  ${PROJECT_SOURCE_DIR}/headers/events
 )
 
 add_library(Report report.cpp)
