@@ -60,6 +60,15 @@ private:
 
 public:
     User(std::string name, std::string username, std::string password, Role role);
+    static User restoreUser(
+    std::string name,
+    std::string username,
+    std::string salt,
+    std::string hash,
+    Role role,
+    int warnings,
+    bool banned
+);
     virtual ~User() = default;
 
     bool login(std::string username, std::string password);

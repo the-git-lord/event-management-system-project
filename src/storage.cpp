@@ -4,6 +4,8 @@
 #include <tuple>
 #include <filesystem>
 #include <system_error>
+#include <optional>
+#include <set>
 
 using tinyxml2::XMLDocument;
 using tinyxml2::XMLElement;
@@ -91,6 +93,83 @@ bool loadTime(const XMLElement* element,
     return true;
 }
 
+void saveParticipant(XMLDocument& doc,
+                     XMLElement* parent,
+                     const User& user) {
+
+    XMLElement* element = doc.NewElement("Participant");
+
+    element->SetAttribute("name",
+                          user.getName().c_str());
+
+    element->SetAttribute("username",
+                          user.getUsername().c_str());
+
+    element->SetAttribute("salt",
+                          user.getPasswordSalt().c_str());
+
+    element->SetAttribute("hash",
+                          user.getPasswordHash().c_str());
+
+    element->SetAttribute("role",
+                          static_cast<int>(user.getRole()));
+
+    element->SetAttribute("warnings",
+                          user.getWarningCount());
+
+    element->SetAttribute("banned",
+                          user.isBanned());
+
+    parent->InsertEndChild(element);
+}
+
+std::optional<User> loadParticipant(
+    const XMLElement* element) {
+
+    const char* name = element->Attribute("name");
+    const char* username = element->Attribute("username");
+    const char* salt = element->Attribute("salt");
+    const char* hash = element->Attribute("hash");
+
+    int role;
+    int warnings;
+    bool banned;
+
+    if (name == nullptr || name[0] == '\0' ||
+        username == nullptr || username[0] == '\0' ||
+        salt == nullptr || hash == nullptr) {
+        return std::nullopt;
+    }
+
+    if (element->QueryIntAttribute("role", &role) != XML_SUCCESS ||
+        element->QueryIntAttribute("warnings", &warnings) != XML_SUCCESS ||
+        element->QueryBoolAttribute("banned", &banned) != XML_SUCCESS) {
+        return std::nullopt;
+    }
+
+    if (role != static_cast<int>(Role::PARTICIPANT) ||
+        warnings < 0) {
+        return std::nullopt;
+    }
+
+    std::string saltValue = salt;
+    std::string hashValue = hash;
+
+    if (saltValue.size() != 32 ||
+        hashValue.size() != 64 ||
+        saltValue.find_first_not_of("0123456789abcdef") != std::string::npos ||
+        hashValue.find_first_not_of("0123456789abcdef") != std::string::npos ||
+        std::string(username).find_first_of(" \t\r\n") != std::string::npos) {
+        return std::nullopt;
+    }
+
+    return User::restoreUser(
+        name, username, salt, hash,
+        static_cast<Role>(role),
+        warnings, banned
+    );
+}
+
 auto timeKey(const std::tm* time) {
     return std::make_tuple(
         time->tm_year,
@@ -114,10 +193,7 @@ bool XMLStorage::saveEvents(
     doc.InsertEndChild(root);
 
     for (Event& event : events) {
-        if (event.getEnrolledSize() > 0 ||
-    event.Waitlist::hasParticipants()) {
-    return false;
-    }
+
     if (event.getName().empty() ||
         event.getCapacity() == 0 ||
         !validTime(event.getStartTime()) ||
@@ -155,6 +231,31 @@ bool XMLStorage::saveEvents(
         );
 
         element->InsertEndChild(locationElement);
+
+XMLElement* registered = doc.NewElement("RegisteredParticipants");
+
+for (const User& user : event.getParticipants()) {
+    saveParticipant(doc, registered, user);
+}
+
+element->InsertEndChild(registered);
+
+XMLElement* regular = doc.NewElement("RegularWaitlist");
+
+for (const User& user : event.getRegularParticipants()) {
+    saveParticipant(doc, regular, user);
+}
+
+element->InsertEndChild(regular);
+
+XMLElement* priority = doc.NewElement("PriorityWaitlist");
+
+for (const User& user : event.getPriorityParticipants()) {
+    saveParticipant(doc, priority, user);
+}
+
+element->InsertEndChild(priority);
+
         root->InsertEndChild(element);
     }
 
@@ -242,7 +343,88 @@ bool XMLStorage::loadEvents(
 
         event.setLocation(building, room);
 
-        loadedEvents.push_back(event);
+std::set<std::string> usernames;
+
+XMLElement* registered =
+    element->FirstChildElement("RegisteredParticipants");
+
+if (registered != nullptr) {
+    std::vector<User> users;
+
+    for (XMLElement* entry =
+             registered->FirstChildElement("Participant");
+         entry != nullptr;
+         entry = entry->NextSiblingElement("Participant")) {
+
+        auto user = loadParticipant(entry);
+
+        if (!user.has_value() ||
+            !usernames.insert(user->getUsername()).second) {
+            return false;
+        }
+
+        users.push_back(*user);
+    }
+
+    if (users.size() > event.getCapacity()) {
+        return false;
+    }
+
+    for (auto it = users.rbegin(); it != users.rend(); ++it) {
+        if (event.addParticipant(*it) !=
+            RegisterCode::ADDED_TO_EVENT) {
+            return false;
+        }
+    }
+}
+
+
+
+
+XMLElement* regular =
+    element->FirstChildElement("RegularWaitlist");
+
+if (regular != nullptr) {
+    for (XMLElement* entry =
+             regular->FirstChildElement("Participant");
+         entry != nullptr;
+         entry = entry->NextSiblingElement("Participant")) {
+
+        auto user = loadParticipant(entry);
+
+        if (!user.has_value() ||
+            !usernames.insert(user->getUsername()).second) {
+            return false;
+        }
+
+        if (!event.Waitlist::addParticipant(*user)) {
+            return false;
+        }
+    }
+}
+
+XMLElement* priority =
+    element->FirstChildElement("PriorityWaitlist");
+
+if (priority != nullptr) {
+    for (XMLElement* entry =
+             priority->FirstChildElement("Participant");
+         entry != nullptr;
+         entry = entry->NextSiblingElement("Participant")) {
+
+        auto user = loadParticipant(entry);
+
+        if (!user.has_value() ||
+            !usernames.insert(user->getUsername()).second) {
+            return false;
+        }
+
+        if (!event.addPriorityParticipant(*user)) {
+            return false;
+        }
+    }
+}
+            loadedEvents.push_back(event);
     }
 
     events.swap(loadedEvents);

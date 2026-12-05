@@ -234,15 +234,104 @@ TEST_F(XMLStorageTest, AcceptLeapYearDate) {
     EXPECT_EQ(loaded[0].getStartTime()->tm_mday, 29);
 }
 
-TEST_F(XMLStorageTest, PreventLossOfRegisteredParticipants) {
+
+TEST_F(XMLStorageTest, SaveAndLoadRegisteredParticipants) {
     Event event = createSampleEvent();
 
-    Participant user("Alice Brown", "alicebrown", "test");
+    Participant alice("Alice Brown", "alicebrown", "test123");
+    Participant john("John Smith", "johnsmith", "test456");
 
-    ASSERT_EQ(event.addParticipant(user),
+    ASSERT_EQ(event.addParticipant(alice),
+              RegisterCode::ADDED_TO_EVENT);
+
+    ASSERT_EQ(event.addParticipant(john),
               RegisterCode::ADDED_TO_EVENT);
 
     std::vector<Event> events{event};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
 
-    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+    std::vector<Event> loaded;
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+
+    ASSERT_EQ(loaded.size(), 1u);
+    EXPECT_EQ(loaded[0].getEnrolledSize(), 2u);
+    EXPECT_TRUE(loaded[0].isEnrolled("alicebrown"));
+    EXPECT_TRUE(loaded[0].isEnrolled("johnsmith"));
+}
+
+TEST_F(XMLStorageTest, SaveAndLoadWaitlists) {
+    Event event = createSampleEvent();
+    event.setCapacity(1);
+
+    Participant alice("Alice Brown", "alicebrown", "test123");
+    Participant bob("Bob Smith", "bobsmith", "test123");
+    Participant charlie("Charlie Green", "charliegreen", "test123");
+    Participant sarah("Sarah Jones", "sarahjones", "test123");
+
+    ASSERT_EQ(event.addParticipant(alice),
+              RegisterCode::ADDED_TO_EVENT);
+
+    ASSERT_EQ(event.addParticipant(bob),
+              RegisterCode::ADDED_TO_WAITLIST);
+
+    ASSERT_EQ(event.addParticipant(charlie),
+              RegisterCode::ADDED_TO_WAITLIST);
+
+    ASSERT_TRUE(event.addPriorityParticipant(sarah));
+
+    std::vector<Event> events{event};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_EQ(loaded[0].getEnrolledSize(), 1u);
+    EXPECT_EQ(loaded[0].getSize(), 3);
+
+    const auto& regular = loaded[0].getRegularParticipants();
+    const auto& priority = loaded[0].getPriorityParticipants();
+
+    ASSERT_EQ(regular.size(), 2u);
+    ASSERT_EQ(priority.size(), 1u);
+
+    EXPECT_EQ(regular.front().getUsername(), "bobsmith");
+    EXPECT_EQ(regular.back().getUsername(), "charliegreen");
+    EXPECT_EQ(priority.front().getUsername(), "sarahjones");
+
+    EXPECT_EQ(loaded[0].getNextParticipant().getUsername(),
+              "sarahjones");
+}
+
+TEST_F(XMLStorageTest, PreservePasswordCredentials) {
+    Event event = createSampleEvent();
+
+    Participant alice("Alice Brown", "alicebrown", "test123");
+
+    ASSERT_EQ(event.addParticipant(alice),
+              RegisterCode::ADDED_TO_EVENT);
+
+    std::vector<Event> events{event};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+
+    ASSERT_EQ(loaded.size(), 1u);
+
+    auto participants = loaded[0].getParticipants();
+    ASSERT_FALSE(participants.empty());
+
+    User restored = participants.front();
+
+    EXPECT_EQ(restored.getPasswordSalt(),
+              alice.getPasswordSalt());
+
+    EXPECT_EQ(restored.getPasswordHash(),
+              alice.getPasswordHash());
+
+    EXPECT_FALSE(restored.isLoggedIn());
+    EXPECT_FALSE(restored.login("alicebrown", "wrongpassword"));
+    EXPECT_TRUE(restored.login("alicebrown", "test123"));
 }

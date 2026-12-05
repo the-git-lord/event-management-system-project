@@ -10,7 +10,25 @@ User::User(std::string name, std::string username, std::string password, Role ro
 	this->warnings = 0;
 	this->banned = false;
 }
+User User::restoreUser(
+    std::string name,
+    std::string username,
+    std::string salt,
+    std::string hash,
+    Role role,
+    int warnings,
+    bool banned) {
 
+    User user(name, username, "", role);
+
+    user.passwordSalt = salt;
+    user.passwordHash = hash;
+    user.warnings = warnings;
+    user.banned = banned;
+    user.loggedIn = false;
+
+    return user;
+}
 bool User::login(std::string username, std::string password) {
 	// Hash what was typed with the user's salt and compare the hashes
 	if (username == this->username && hashPassword(password, this->passwordSalt) == this->passwordHash) {

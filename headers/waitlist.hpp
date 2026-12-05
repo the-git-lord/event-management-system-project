@@ -22,6 +22,8 @@ public:
     User getNextParticipant() const;
     int getSize() const;
     bool isFull() const;
+    const std::list<User>& getRegularParticipants() const;
+    const std::list<User>& getPriorityParticipants() const;
     User promoteParticipant();
     void cancelWaitlistMenu();
     void trackCancellation(const User name);

@@ -129,3 +129,10 @@ void Waitlist::registerMenu(Event& event) {
         std::cout << name << " was registered for the event." << std::endl;
     }
 }
+const std::list<User>& Waitlist::getRegularParticipants() const {
+    return participants;
+}
+
+const std::list<User>& Waitlist::getPriorityParticipants() const {
+    return priorityParticipants;
+}
