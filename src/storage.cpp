@@ -2,6 +2,8 @@
 #include <tinyxml2.h>
 #include <chrono>
 #include <tuple>
+#include <filesystem>
+#include <system_error>
 
 using tinyxml2::XMLDocument;
 using tinyxml2::XMLElement;
@@ -116,7 +118,22 @@ bool XMLStorage::saveEvents(
         root->InsertEndChild(element);
     }
 
-    return doc.SaveFile(filename.c_str()) == XML_SUCCESS;
+    const std::string tempFile = filename + ".tmp";
+
+if (doc.SaveFile(tempFile.c_str()) != XML_SUCCESS) {
+    return false;
+}
+
+std::error_code error;
+std::filesystem::rename(tempFile, filename, error);
+
+if (error) {
+    std::error_code cleanupError;
+    std::filesystem::remove(tempFile, cleanupError);
+    return false;
+}
+
+return true;
 }
 
 bool XMLStorage::loadEvents(

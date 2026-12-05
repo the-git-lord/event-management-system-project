@@ -85,6 +85,7 @@ target_link_libraries(runapp
   Report
   UI
   Input
+  Storage
 )
 
 target_include_directories(runapp
