@@ -1,0 +1,39 @@
+name: C++ Build and Tests
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+      - feature/github-actions-ci
+
+  pull_request:
+    branches:
+      - main
+      - dev
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Check compiler and CMake
+        run: |
+          clang++ --version
+          cmake --version
+
+      - name: Configure project
+        run: cmake -S . -B build-ci
+
+      - name: Build project
+        run: cmake --build build-ci --parallel 2
+
+      - name: Run unit tests
+        run: ctest --test-dir build-ci --output-on-failure --no-tests=error
