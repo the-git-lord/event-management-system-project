@@ -65,21 +65,20 @@ bool loadTime(const XMLElement* element,
         return false;
     }
 
-    if (minute < 0 || minute > 59 ||
-        hour < 0 || hour > 23 ||
-        day < 1 || day > 31 ||
-        month < 1 || month > 12 ||
+    if (month < 1 || month > 12 ||
         year < 1900 || year > 9999) {
         return false;
     }
 
-    std::chrono::year_month_day date{
-        std::chrono::year{year},
-        std::chrono::month{static_cast<unsigned int>(month)},
-        std::chrono::day{static_cast<unsigned int>(day)}
-    };
+    std::tm time{};
 
-    if (!date.ok()) {
+    time.tm_min = minute;
+    time.tm_hour = hour;
+    time.tm_mday = day;
+    time.tm_mon = month - 1;
+    time.tm_year = year - 1900;
+
+    if (!validTime(&time)) {
         return false;
     }
 
