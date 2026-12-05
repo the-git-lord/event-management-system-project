@@ -8,6 +8,9 @@ class DisplayEvent {
 private:
 	void name(Event event);
 	void capacity(Event event);
+	void enrolled(Event event);
+	void available(Event event);
+	void waitlist(Event event);
 	void startTime(Event event);
 	void endTime(Event event);
 	void location(Event event);
