@@ -112,3 +112,95 @@ TEST_F(XMLStorageTest, InvalidXML) {
     ASSERT_EQ(events.size(), 1u);
     EXPECT_EQ(events[0].getName(), "Python Workshop");
 }
+
+TEST_F(XMLStorageTest, RejectEmptyEventName) {
+    Event event = createSampleEvent();
+    event.setName("");
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, RejectZeroCapacityInXML) {
+    std::ofstream file(filename);
+
+    file << R"(
+        <Events>
+            <Event name="Python Workshop" capacity="0">
+                <StartTime minute="0" hour="10"
+                    day="8" month="12" year="2026"/>
+                <EndTime minute="0" hour="12"
+                    day="8" month="12" year="2026"/>
+                <Location building="University Hall" room="201"/>
+            </Event>
+        </Events>
+    )";
+
+    file.close();
+
+    std::vector<Event> loaded;
+
+    EXPECT_FALSE(XMLStorage::loadEvents(loaded, filename));
+    EXPECT_TRUE(loaded.empty());
+}
+
+TEST_F(XMLStorageTest, RejectEndBeforeStart) {
+    Event event = createSampleEvent();
+    event.setEndTime(0, 9, 8, 12, 2026);
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, RejectSameStartAndEndTime) {
+    Event event = createSampleEvent();
+    event.setEndTime(0, 10, 8, 12, 2026);
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, RejectEmptyLocation) {
+    Event event = createSampleEvent();
+    event.setLocation("", "");
+
+    std::vector<Event> events{event};
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+}
+
+TEST_F(XMLStorageTest, FailedSavePreservesExistingFile) {
+    std::vector<Event> events{createSampleEvent()};
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    events[0].setName("");
+
+    EXPECT_FALSE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+    EXPECT_EQ(loaded[0].getName(), "Python Workshop");
+}
+
+TEST_F(XMLStorageTest, SpecialCharactersInXML) {
+    Event event = createSampleEvent();
+    event.setName("Research & Development <Workshop>");
+
+    std::vector<Event> events{event};
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_EQ(loaded[0].getName(),
+              "Research & Development <Workshop>");
+}

@@ -10,6 +10,31 @@ using tinyxml2::XMLElement;
 using tinyxml2::XML_SUCCESS;
 
 namespace {
+    bool validTime(const std::tm* time) {
+    if (time == nullptr) {
+        return false;
+    }
+
+    if (time->tm_min < 0 || time->tm_min > 59 ||
+        time->tm_hour < 0 || time->tm_hour > 23 ||
+        time->tm_mday < 1 || time->tm_mday > 31 ||
+        time->tm_mon < 0 || time->tm_mon > 11 ||
+        time->tm_year < 0 || time->tm_year > 8099) {
+        return false;
+    }
+
+    std::chrono::year_month_day date{
+        std::chrono::year{time->tm_year + 1900},
+        std::chrono::month{
+            static_cast<unsigned int>(time->tm_mon + 1)
+        },
+        std::chrono::day{
+            static_cast<unsigned int>(time->tm_mday)
+        }
+    };
+
+    return date.ok();
+}
 
 void saveTime(XMLDocument& doc, XMLElement* event,
               const char* label, const std::tm* time) {
@@ -90,9 +115,17 @@ bool XMLStorage::saveEvents(
     doc.InsertEndChild(root);
 
     for (Event& event : events) {
-        if (!event.getStartTime() || !event.getEndTime()) {
-            return false;
-        }
+    if (event.getName().empty() ||
+        event.getCapacity() == 0 ||
+        !validTime(event.getStartTime()) ||
+        !validTime(event.getEndTime())) {
+        return false;
+    }
+
+    if (timeKey(event.getEndTime()) <=
+        timeKey(event.getStartTime())) {
+        return false;
+    }
 
         XMLElement* element = doc.NewElement("Event");
 
@@ -103,6 +136,10 @@ bool XMLStorage::saveEvents(
         saveTime(doc, element, "EndTime", event.getEndTime());
 
         Location location = event.getLocation();
+        if (location.building.empty() ||
+        location.room.empty()) {
+        return false;
+    }
 
         XMLElement* locationElement = doc.NewElement("Location");
 
@@ -161,7 +198,7 @@ bool XMLStorage::loadEvents(
         const char* name = element->Attribute("name");
         int capacity;
 
-        if (name == nullptr ||
+        if (name == nullptr || name[0] == '\0' ||
             element->QueryIntAttribute("capacity", &capacity)
                 != XML_SUCCESS ||
             capacity <= 0) {
@@ -195,7 +232,8 @@ bool XMLStorage::loadEvents(
         const char* building = location->Attribute("building");
         const char* room = location->Attribute("room");
 
-        if (building == nullptr || room == nullptr) {
+        if (building == nullptr || building[0] == '\0' ||
+         room == nullptr || room[0] == '\0') {
             return false;
         }
 
