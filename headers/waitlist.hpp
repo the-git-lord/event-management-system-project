@@ -28,13 +28,13 @@ public:
     void joinWaitlistMenu(const std::list<User>& users);
     void registerMenu(Event& event, const std::list<User>& users);
     Participant createParticipant(const std::list<User>& users);
-    std::list<User> getRegularParticipants() const;
-    std::list<User> getPriorityParticipants() const;
+    const std::list<User>& getRegularParticipants() const;
+    const std::list<User>& getPriorityParticipants() const;
     bool usernameExists(std::string username,
                         const std::list<User>& users);
 
     std::string generateUsername(std::string firstName,
-                                 std::string middleName,
-                                 std::string lastName,
-                                 const std::list<User>& users);
+                             std::string middleName,
+                             std::string lastName,
+                             const std::list<User>& users);
 };

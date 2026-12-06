@@ -28,7 +28,8 @@ bool Waitlist::addPriorityParticipant(const User name) {
 bool Waitlist::removeParticipant(const User name) {
     for (std::list<User>::iterator it = priorityParticipants.begin();
          it != priorityParticipants.end(); it++) {
-        if (it->getName() == name.getName()) {
+
+        if (it->getUsername() == name.getUsername()) {
             priorityParticipants.erase(it);
             return true;
         }
@@ -36,7 +37,8 @@ bool Waitlist::removeParticipant(const User name) {
 
     for (std::list<User>::iterator it = participants.begin();
          it != participants.end(); it++) {
-        if (it->getName() == name.getName()) {
+
+        if (it->getUsername() == name.getUsername()) {
             participants.erase(it);
             return true;
         }
@@ -127,17 +129,35 @@ void Waitlist::registerMenu(Event& event,
                             const std::list<User>& users) {
     Participant user = createParticipant(users);
 
-    if (event.registerParticipant(user) == 0) {
+    RegisterCode result = event.addParticipant(user);
+
+    if (result == RegisterCode::ADDED_TO_EVENT) {
         std::cout << "Registered for the event." << std::endl;
-        std::cout << user.getUsername() << std::endl;
+    }
+    else if (result == RegisterCode::ADDED_TO_WAITLIST) {
+        std::cout << "Added to the waitlist." << std::endl;
+    }
+    else if (result == RegisterCode::REJECTED_NO_AVAILABLE_SPACE) {
+        std::cout << "Event and waitlist are full." << std::endl;
+    }
+    else if (result == RegisterCode::REJECTED_BANNED) {
+        std::cout << "Participant is banned." << std::endl;
+    }
+    else if (result == RegisterCode::REJECTED_ALREADY_ENROLLED) {
+        std::cout << "Participant is already enrolled." << std::endl;
+    }
+
+    if (result == RegisterCode::ADDED_TO_EVENT ||
+        result == RegisterCode::ADDED_TO_WAITLIST) {
+        std::cout << "Username: " << user.getUsername() << std::endl;
     }
 }
 
-std::list<User> Waitlist::getRegularParticipants() const {
+const std::list<User>& Waitlist::getRegularParticipants() const {
     return participants;
 }
 
-std::list<User> Waitlist::getPriorityParticipants() const {
+const std::list<User>& Waitlist::getPriorityParticipants() const {
     return priorityParticipants;
 }
 bool Waitlist::usernameExists(std::string username,
@@ -158,7 +178,7 @@ std::string Waitlist::generateUsername(
 
     std::string username = firstName + lastName;
 
-    if (usernameExists(username, users)) {
+    if (!usernameExists(username, users)) {
         return username;
     }
 
@@ -176,7 +196,7 @@ std::string Waitlist::generateUsername(
 Participant Waitlist::createParticipant(
     const std::list<User>& users) {
 
-    std::string first, middle, last;
+    std::string first, middle, last, password;
 
     std::cout << "Enter first name: ";
     std::cin >> first;
@@ -187,10 +207,14 @@ Participant Waitlist::createParticipant(
     std::cout << "Enter last name: ";
     std::cin >> last;
 
+    std::cout << "Enter password: ";
+    std::cin >> password;
+
     if (middle == "-") {
         middle = "";
     }
+
     return Participant(first + " " + last,
                        generateUsername(first, middle, last, users),
-                       " ");
+                       password);
 }
