@@ -46,8 +46,11 @@ RegisterCode Event::addParticipant(User user) {
 	}
 
     if (getEnrolledSize() >= capacity) {
-		Waitlist::addParticipant(user);
-		return RegisterCode::ADDED_TO_WAITLIST;
+		// The waitlist has its own limit, so it can refuse too
+		if (Waitlist::addParticipant(user))
+			return RegisterCode::ADDED_TO_WAITLIST;
+		
+		return RegisterCode::REJECTED_NO_AVAILABLE_SPACE;
     }
 
 	Event::participants.push_front(user);

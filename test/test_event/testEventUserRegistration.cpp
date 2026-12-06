@@ -57,6 +57,20 @@ TEST(TestEventUserRegistration, Duplicate_Registration) {
     ASSERT_EQ(event.getEnrolledSize(), 1u);
     ASSERT_TRUE(event.isEnrolled("aditi001"));
 }
+TEST(Event_User_Registration, Full_Waitlist_Rejects_Registration) {
+	Event event = createValidEventOneCapacity();
+	ASSERT_EQ(event.addParticipant(Participant("Steve", "steve001", "1234")), RegisterCode::ADDED_TO_EVENT);
+
+	// Fill the waitlist (it holds 10 people)
+	for (int i = 1; i <= 10; i++) {
+		Participant waiting("Waiting", "wait" + std::to_string(i), "1234");
+		ASSERT_EQ(event.addParticipant(waiting), RegisterCode::ADDED_TO_WAITLIST);
+	}
+
+	Participant oneTooMany("John", "john025", "5678");
+	ASSERT_EQ(event.addParticipant(oneTooMany), RegisterCode::REJECTED_NO_AVAILABLE_SPACE);
+	ASSERT_EQ(event.getSize(), 10);
+}
 TEST(Event_User_Registration, Event_Workshop_Users) {
 
 }
