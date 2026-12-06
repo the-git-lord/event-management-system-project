@@ -62,12 +62,25 @@ bool Event::removeEnrolledParticipant(std::string username) {
 	if (!isEnrolled(username))
 		return false;
 	
+	// Remember who cancelled before removing them
+	for (const User& user : participants) {
+		if (user.getUsername() == username) {
+			trackCancellation(user);
+			break;
+		}
+	}
+
 	participants.remove_if([&username](const User& user) {
 		return user.getUsername() == username;
 	});
 	enrolled--;
 
-	// TODO: move the next person off the waitlist into the open spot
+	// Fill the open spot from the waitlist (priority list first)
+	if (hasParticipants()) {
+		participants.push_front(promoteParticipant());
+		enrolled++;
+	}
+	
 	return true;
 }
 

@@ -71,6 +71,49 @@ TEST(Event_User_Registration, Full_Waitlist_Rejects_Registration) {
 	ASSERT_EQ(event.addParticipant(oneTooMany), RegisterCode::REJECTED_NO_AVAILABLE_SPACE);
 	ASSERT_EQ(event.getSize(), 10);
 }
+TEST(Event_User_Registration, Cancellation_Promotes_Next_Waitlisted) {
+	Event event = createValidEventOneCapacity();
+	Participant steve("Steve", "steve001", "1234");
+	Participant john("John", "john025", "5678");
+
+	event.addParticipant(steve);
+	ASSERT_EQ(event.addParticipant(john), RegisterCode::ADDED_TO_WAITLIST);
+
+	ASSERT_TRUE(event.removeEnrolledParticipant("steve001"));
+
+	// John moves from the waitlist into the event
+	ASSERT_FALSE(event.isEnrolled("steve001"));
+	ASSERT_TRUE(event.isEnrolled("john025"));
+	ASSERT_EQ(event.getEnrolledSize(), 1u);
+	ASSERT_EQ(event.getSize(), 0);
+}
+TEST(Event_User_Registration, Cancellation_Promotes_Priority_First) {
+	Event event = createValidEventOneCapacity();
+	Participant steve("Steve", "steve001", "1234");
+	Participant john("John", "john025", "5678");
+	Participant aditi("Aditi", "aditi001", "1234");
+
+	event.addParticipant(steve);
+	event.addParticipant(john);
+	event.addPriorityParticipant(aditi);
+
+	ASSERT_TRUE(event.removeEnrolledParticipant("steve001"));
+
+	// The priority waitlist goes before the regular one
+	ASSERT_TRUE(event.isEnrolled("aditi001"));
+	ASSERT_FALSE(event.isEnrolled("john025"));
+	ASSERT_EQ(event.getSize(), 1);
+}
+TEST(Event_User_Registration, Cancellation_With_Empty_Waitlist_Frees_Seat) {
+	Event event = createValidEventOneCapacity();
+	Participant steve("Steve", "steve001", "1234");
+
+	event.addParticipant(steve);
+	ASSERT_TRUE(event.removeEnrolledParticipant("steve001"));
+
+	ASSERT_EQ(event.getEnrolledSize(), 0u);
+	ASSERT_EQ(event.getRemainingCapacity(), 1);
+}
 TEST(Event_User_Registration, Event_Workshop_Users) {
 
 }
