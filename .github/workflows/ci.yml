@@ -1,13 +1,14 @@
+
 name: C++ Build and Tests
 
 on:
-    push:
+  push:
     branches:
       - main
       - dev
       - 'feature/**'
 
-    pull_request:
+  pull_request:
     branches:
       - main
       - dev
