@@ -25,6 +25,16 @@ public:
     User promoteParticipant();
     void cancelWaitlistMenu();
     void trackCancellation(const User name);
-    void joinWaitlistMenu();
-    void registerMenu(Event& event);
+    void joinWaitlistMenu(const std::list<User>& users);
+    void registerMenu(Event& event, const std::list<User>& users);
+    Participant createParticipant(const std::list<User>& users);
+    std::list<User> getRegularParticipants() const;
+    std::list<User> getPriorityParticipants() const;
+    bool usernameExists(std::string username,
+                        const std::list<User>& users);
+
+    std::string generateUsername(std::string firstName,
+                                 std::string middleName,
+                                 std::string lastName,
+                                 const std::list<User>& users);
 };
