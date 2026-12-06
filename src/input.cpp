@@ -24,77 +24,83 @@ bool isValidDate(int day, int month, int year) {
 
     return day >= 1 && day <= daysInMonth[month - 1];
 }
+
 void EventEditInput::createEvent(std::vector<Event>& EventVector) {
     Event event;
     EventEditInput setter;
 
-    bool nameSet = false;
-    bool capacitySet = false;
-    bool startSet = false;
-    bool endSet = false;
-    bool locationSet = false;
+    std::cout << "\n===== Create Event =====\n";
+
+    setter.setName(event);
+    if (!std::cin) return;
+
+    setter.setCapacity(event);
+    if (!std::cin) return;
+
+    if (!setter.setStartTime(event)) {
+        return;
+    }
+
+    if (!setter.setEndTime(event)) {
+        return;
+    }
+
+    setter.setLocation(event);
+    if (!std::cin) return;
 
     while (true) {
-        std::cout << "\n===== Create Event =====\n";
-        std::cout << "[1] Set Event Name\n";
-        std::cout << "[2] Set Capacity\n";
-        std::cout << "[3] Set Start Time\n";
-        std::cout << "[4] Set End Time\n";
-        std::cout << "[5] Set Location\n";
-        std::cout << "[6] Save Event\n";
-        std::cout << "[0] Cancel and Return\n";
+        Location location = event.getLocation();
+
+        std::tm start = *event.getStartTime();
+        std::tm end = *event.getEndTime();
+        std::mktime(&start);
+        std::mktime(&end);
+
+        std::cout << "\n===== Review Event =====\n";
+        std::cout << "Event Name: " << event.getName() << "\n";
+        std::cout << "Capacity: " << event.getCapacity() << "\n";
+        std::cout << "Start Time: " << std::asctime(&start);
+        std::cout << "End Time: " << std::asctime(&end);
+        std::cout << "Building: " << location.building << "\n";
+        std::cout << "Room: " << location.room << "\n";
+
+        std::cout << "\n[1] Confirm and Save\n";
+        std::cout << "[2] Edit Event Details\n";
+        std::cout << "[0] Cancel Event Creation\n";
         std::cout << "Command: ";
 
         std::string choice;
+
         if (!std::getline(std::cin, choice)) {
             return;
         }
 
         if (choice == "1") {
-            setter.setName(event);
-            nameSet = true;
+            if (event.getName().empty() ||
+                event.getCapacity() == 0 ||
+                location.building.empty() ||
+                location.room.empty()) {
+                std::cout << "Please complete all event details.\n";
+                continue;
+            }
+
+            std::time_t startSeconds = std::mktime(&start);
+            std::time_t endSeconds = std::mktime(&end);
+
+            if (startSeconds == -1 ||
+                endSeconds == -1 ||
+                std::difftime(endSeconds, startSeconds) <= 0) {
+                std::cout << "End time must be after start time.\n";
+                continue;
+            }
+
+            EventVector.push_back(event);
+            std::cout << "Event created successfully!\n";
+            return;
         }
         else if (choice == "2") {
-            setter.setCapacity(event);
-            capacitySet = true;
+            editEvent(event);
         }
-           else if (choice == "3") {
-        if (setter.setStartTime(event)) {
-        startSet = true;
-                }
-        }
-        else if (choice == "4") {
-        if (setter.setEndTime(event)) {
-        endSet = true;
-            }
-        }
-        else if (choice == "5") {
-            setter.setLocation(event);
-            locationSet = true;
-        }
-        else if (choice == "6") {
-    if (!nameSet || !capacitySet || !startSet ||
-        !endSet || !locationSet) {
-        std::cout << "Please complete all event details first.\n";
-        continue;
-    }
-
-    std::tm start = *event.getStartTime();
-    std::tm end = *event.getEndTime();
-
-    std::time_t startSeconds = std::mktime(&start);
-    std::time_t endSeconds = std::mktime(&end);
-
-    if (startSeconds == -1 || endSeconds == -1 ||
-        std::difftime(endSeconds, startSeconds) <= 0) {
-        std::cout << "End time must be after start time.\n";
-        continue;
-    }
-
-    EventVector.push_back(event);
-    std::cout << "Event created successfully!\n";
-    return;
-}
         else if (choice == "0") {
             std::cout << "Event creation cancelled.\n";
             return;
@@ -104,6 +110,7 @@ void EventEditInput::createEvent(std::vector<Event>& EventVector) {
         }
     }
 }
+
 void EventEditInput::setName(Event& event) {
     std::string name;
 
@@ -112,64 +119,68 @@ void EventEditInput::setName(Event& event) {
     event.setName(name);
 }
 
+
 void EventEditInput::setCapacity(Event& event) {
     while (true) {
         std::string entry;
         int capacity;
         std::string extra;
 
-        std::cout << "Set Capacity: ";
+        std::cout << "Enter Capacity: ";
+
         if (!std::getline(std::cin, entry)) {
-    return;
-}
+            return;
+        }
 
         std::istringstream input(entry);
 
-        if (!(input >> capacity) || (input >> extra) || capacity <= 0) {
+        if (!(input >> capacity) ||
+            (input >> extra) ||
+            capacity <= 0) {
             std::cout << "Invalid capacity. Please enter a positive number.\n";
             continue;
         }
 
-        std::string answer;
-
-        std::cout << "You entered " << capacity
-                  << " participants. Is this correct? (y/n): ";
-
-        if (!std::getline(std::cin, answer)) {
-    return;
-}
-
-        if (answer == "y" || answer == "Y") {
-            event.setCapacity(capacity);
-            return;
+        if (capacity < event.getEnrolledSize()) {
+            std::cout << "Capacity cannot be less than current enrollment.\n";
+            continue;
         }
 
-        std::cout << "Okay, let's enter the capacity again.\n";
+        event.setCapacity(capacity);
+        return;
     }
 }
+
+
 bool EventEditInput::setStartTime(Event& event) {
     while (true) {
-        int minute, hour, day, month, year;
+        int month, day, year, hour, minute;
+        char slash1, slash2, colon;
         std::string entry, extra;
 
-        std::cout << "Set Start Time [minute hour day month year] (0 to go back): ";
+        std::cout << "Enter Start Date and Time "
+                  << "(MM/DD/YYYY HH:MM, 24-hour format, 0 to cancel): ";
 
         if (!std::getline(std::cin, entry)) {
             return false;
         }
 
         if (entry == "0") {
-            std::cout << "Returning to the previous menu.\n";
             return false;
         }
 
         std::istringstream input(entry);
 
-        if (!(input >> minute >> hour >> day >> month >> year)
-            || (input >> extra)
-            || minute < 0 || minute > 59
-            || hour < 0 || hour > 23
-            || !isValidDate(day, month, year)) {
+        if (!(input >> month >> slash1 >> day >> slash2
+                    >> year >> hour >> colon >> minute) ||
+            (input >> extra) ||
+            slash1 != '/' ||
+            slash2 != '/' ||
+            colon != ':' ||
+            hour < 0 || hour > 23 ||
+            minute < 0 || minute > 59 ||
+            year > 9999 ||
+            !isValidDate(day, month, year)) {
 
             std::cout << "Invalid date or time. Please try again.\n";
             continue;
@@ -181,29 +192,38 @@ bool EventEditInput::setStartTime(Event& event) {
 }
 
 
+
+
+
 bool EventEditInput::setEndTime(Event& event) {
     while (true) {
-        int minute, hour, day, month, year;
+        int month, day, year, hour, minute;
+        char slash1, slash2, colon;
         std::string entry, extra;
 
-        std::cout << "Set End Time [minute hour day month year] (0 to go back): ";
+        std::cout << "Enter End Date and Time "
+                  << "(MM/DD/YYYY HH:MM, 24-hour format, 0 to cancel): ";
 
         if (!std::getline(std::cin, entry)) {
             return false;
         }
 
         if (entry == "0") {
-            std::cout << "Returning to the previous menu.\n";
             return false;
         }
 
         std::istringstream input(entry);
 
-        if (!(input >> minute >> hour >> day >> month >> year)
-            || (input >> extra)
-            || minute < 0 || minute > 59
-            || hour < 0 || hour > 23
-            || !isValidDate(day, month, year)) {
+        if (!(input >> month >> slash1 >> day >> slash2
+                    >> year >> hour >> colon >> minute) ||
+            (input >> extra) ||
+            slash1 != '/' ||
+            slash2 != '/' ||
+            colon != ':' ||
+            hour < 0 || hour > 23 ||
+            minute < 0 || minute > 59 ||
+            year > 9999 ||
+            !isValidDate(day, month, year)) {
 
             std::cout << "Invalid date or time. Please try again.\n";
             continue;
@@ -213,6 +233,8 @@ bool EventEditInput::setEndTime(Event& event) {
         return true;
     }
 }
+
+
 
 
 void EventEditInput::setLocation(Event& event) {
@@ -328,7 +350,7 @@ void EventEditInput::editEvent(Event& event) {
             setter.setLocation(event);
             break;
         case 9:
-            std::cout << "Returning to main menu.\n";
+            std::cout << "Finished editing event details.\n";
             return;
         default:
             std::cout << "Invalid option. Please try again.\n";
