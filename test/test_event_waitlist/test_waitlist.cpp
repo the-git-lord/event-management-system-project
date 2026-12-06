@@ -114,3 +114,49 @@ TEST(TestWaitlistFunctionality, WaitlistInvalidRemoval) {
     ASSERT_FALSE(waitlist.removeParticipant(first));
     ASSERT_EQ(waitlist.getSize(), 0);
 }
+
+TEST(TestWaitlistFunctionality, UsernameAvailable) {
+    Waitlist waitlist;
+    std::list<User> users;
+
+    ASSERT_EQ(waitlist.generateUsername(
+        "Michael", "", "Smith", users), "MichaelSmith");
+}
+
+TEST(TestWaitlistFunctionality, UsernameDuplicate) {
+    Waitlist waitlist;
+    std::list<User> users;
+
+    users.push_back(Participant("Michael Smith",
+                                "MichaelSmith", "123"));
+
+    ASSERT_EQ(waitlist.generateUsername(
+        "Michael", "", "Smith", users), "MichaelSmith2");
+}
+
+TEST(TestWaitlistFunctionality, UsernameMiddleName) {
+    Waitlist waitlist;
+    std::list<User> users;
+
+    users.push_back(Participant("Michael Smith",
+                                "MichaelSmith", "123"));
+
+    ASSERT_EQ(waitlist.generateUsername(
+        "Michael", "James", "Smith", users),
+        "MichaelJamesSmith");
+}
+
+TEST(TestWaitlistFunctionality, UsernameNumber) {
+    Waitlist waitlist;
+    std::list<User> users;
+
+    users.push_back(Participant("Michael Smith",
+                                "MichaelSmith", "123"));
+
+    users.push_back(Participant("Michael James Smith",
+                                "MichaelJamesSmith", "123"));
+
+    ASSERT_EQ(waitlist.generateUsername(
+        "Michael", "James", "Smith", users),
+        "MichaelJamesSmith2");
+}
