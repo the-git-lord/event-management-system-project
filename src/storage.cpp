@@ -238,6 +238,8 @@ bool XMLStorage::saveEvents(
         XMLElement* element = doc.NewElement("Event");
 
         element->SetAttribute("name", event.getName().c_str());
+        element->SetAttribute("type",
+            eventTypeToString(event.getType()).c_str());
         element->SetAttribute("capacity", event.getCapacity());
 
         saveTime(doc, element, "StartTime", event.getStartTime());
@@ -366,6 +368,14 @@ bool XMLStorage::loadEvents(
 
         event.setName(name);
         event.setCapacity(capacity);
+        EventType type = EventType::WORKSHOP;
+        const char* typeText = element->Attribute("type");
+
+        if (typeText != nullptr) {
+            eventTypeFromString(typeText, type);
+        }
+
+        event.setType(type);
 
         if (!loadTime(element->FirstChildElement("StartTime"),
                       event, true) ||

@@ -443,3 +443,76 @@ TEST_F(XMLStorageTest, RejectUnexpectedParticipantElement) {
     std::vector<Event> loaded;
     EXPECT_FALSE(XMLStorage::loadEvents(loaded, filename));
 }
+TEST_F(XMLStorageTest, SaveAndLoadEventTypes) {
+    std::vector<EventType> types = {
+        EventType::WORKSHOP,
+        EventType::CONFERENCE,
+        EventType::TRAINING,
+        EventType::COMMUNITY
+    };
+
+    std::vector<Event> events;
+
+    for (EventType type : types) {
+        Event event = createSampleEvent();
+        event.setType(type);
+        events.push_back(event);
+    }
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), types.size());
+
+    for (size_t i = 0; i < types.size(); i++) {
+        EXPECT_EQ(loaded[i].getType(), types[i]);
+    }
+}
+TEST_F(XMLStorageTest, MissingEventTypeDefaultsToWorkshop) {
+    std::vector<Event> events{createSampleEvent()};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    tinyxml2::XMLDocument doc;
+    ASSERT_EQ(doc.LoadFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    auto* event = doc.RootElement()->FirstChildElement("Event");
+    ASSERT_NE(event, nullptr);
+
+    event->DeleteAttribute("type");
+
+    ASSERT_EQ(doc.SaveFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_EQ(loaded[0].getType(), EventType::WORKSHOP);
+}
+TEST_F(XMLStorageTest, UnknownEventTypeDefaultsToWorkshop) {
+    std::vector<Event> events{createSampleEvent()};
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    tinyxml2::XMLDocument doc;
+    ASSERT_EQ(doc.LoadFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    auto* event = doc.RootElement()->FirstChildElement("Event");
+    ASSERT_NE(event, nullptr);
+
+    event->SetAttribute("type", "INVALID");
+
+    ASSERT_EQ(doc.SaveFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_EQ(loaded[0].getType(), EventType::WORKSHOP);
+}
