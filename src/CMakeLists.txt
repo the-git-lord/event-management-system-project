@@ -108,6 +108,20 @@ target_include_directories(Accounts
   ${PROJECT_SOURCE_DIR}/headers
 )
 
+add_library(Menus menus.cpp)
+target_link_libraries(Menus
+  PUBLIC
+  Accounts
+  Input
+  UI
+  Event
+  Report
+)
+target_include_directories(Menus
+  PUBLIC
+  ${PROJECT_SOURCE_DIR}/headers
+)
+
 add_executable(runapp main.cpp)
 target_link_libraries(runapp
   PRIVATE
@@ -120,6 +134,7 @@ target_link_libraries(runapp
   Input
   Storage
   Accounts
+  Menus
 )
 
 target_include_directories(runapp

@@ -79,3 +79,4 @@ admin_test
 .DS_Store
 /events.xml
 /events.xml.tmp
+/users.txt
