@@ -8,6 +8,7 @@
 class EventEditInput {
 private:
 	void setName(Event& event);
+	void setType(Event& event);
 	void setCapacity(Event& event);
 	bool setStartTime(Event& event);
 	bool setEndTime(Event& event);

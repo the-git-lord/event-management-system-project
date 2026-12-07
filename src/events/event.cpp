@@ -2,7 +2,39 @@
 
 #include "event.hpp"
 
+std::string eventTypeToString(EventType type) {
+	switch (type) {
+	case EventType::WORKSHOP:
+		return "WORKSHOP";
+	case EventType::CONFERENCE:
+		return "CONFERENCE";
+	case EventType::TRAINING:
+		return "TRAINING";
+	case EventType::COMMUNITY:
+		return "COMMUNITY";
+	}
+
+	return "WORKSHOP";
+}
+
+bool eventTypeFromString(std::string text, EventType& type) {
+	if (text == "WORKSHOP") {
+		type = EventType::WORKSHOP;
+	} else if (text == "CONFERENCE") {
+		type = EventType::CONFERENCE;
+	} else if (text == "TRAINING") {
+		type = EventType::TRAINING;
+	} else if (text == "COMMUNITY") {
+		type = EventType::COMMUNITY;
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
 Event::Event() {
+	this->type = EventType::WORKSHOP;
 	this->enrolled = 0;
     this->capacity = 0;
 
@@ -199,6 +231,11 @@ unsigned int Event::getEnrolledSize() {
 }
 
 std::string Event::getName() { return this->name; }
+EventType Event::getType() const { return this->type; }
+
+void Event::setType(EventType type) { 
+	this->type = type; 
+}
 unsigned int Event::getCapacity() { return this->capacity; }
 struct tm* Event::getStartTime() { return this->startTime; }
 struct tm* Event::getEndTime() { return this->endTime; }

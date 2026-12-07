@@ -34,6 +34,9 @@ void EventEditInput::createEvent(std::vector<Event>& EventVector) {
     setter.setName(event);
     if (!std::cin) return;
 
+    setter.setType(event);
+    if (!std::cin) return;
+
     setter.setCapacity(event);
     if (!std::cin) return;
 
@@ -58,6 +61,7 @@ void EventEditInput::createEvent(std::vector<Event>& EventVector) {
 
         std::cout << "\n===== Review Event =====\n";
         std::cout << "Event Name: " << event.getName() << "\n";
+        std::cout << "Type: " << eventTypeToString(event.getType()) << "\n";
         std::cout << "Capacity: " << event.getCapacity() << "\n";
         std::cout << "Start Time: " << std::asctime(&start);
         std::cout << "End Time: " << std::asctime(&end);
@@ -119,6 +123,38 @@ void EventEditInput::setName(Event& event) {
     event.setName(name);
 }
 
+void EventEditInput::setType(Event& event) {
+    while (true) {
+        std::cout << "Event Type:\n";
+        std::cout << "[1] Workshop\n";
+        std::cout << "[2] Conference\n";
+        std::cout << "[3] Training\n";
+        std::cout << "[4] Community\n";
+        std::cout << "Choose Type: ";
+
+        std::string choice;
+
+        if (!std::getline(std::cin, choice)) {
+            return;
+        }
+
+        if (choice == "1") {
+            event.setType(EventType::WORKSHOP);
+            return;
+        } else if (choice == "2") {
+            event.setType(EventType::CONFERENCE);
+            return;
+        } else if (choice == "3") {
+            event.setType(EventType::TRAINING);
+            return;
+        } else if (choice == "4") {
+            event.setType(EventType::COMMUNITY);
+            return;
+        }
+
+        std::cout << "Invalid option. Please enter a number from 1 and 4.\n";
+    }
+}
 
 void EventEditInput::setCapacity(Event& event) {
     while (true) {
@@ -316,6 +352,7 @@ void EventEditInput::editEvent(Event& event) {
         std::cout << "[3] Set Start Time\n";
         std::cout << "[4] Set End Time\n";
         std::cout << "[5] Set Location\n";
+        std::cout << "[6] Set Type\n";
         std::cout << "[9] Finish and Return\n";
         std::cout << "Command: ";
 
@@ -348,6 +385,9 @@ void EventEditInput::editEvent(Event& event) {
             break;
         case 5:
             setter.setLocation(event);
+            break;
+        case 6:
+            setter.setType(event);
             break;
         case 9:
             std::cout << "Finished editing event details.\n";
