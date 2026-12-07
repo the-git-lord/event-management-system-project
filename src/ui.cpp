@@ -36,6 +36,9 @@ void DisplayEvent::EventEntry(Event event) {
     std::cout << "Event Name : ";
     retrievers.name(event);
 
+    std::cout << "\nType       : ";
+    std::cout << eventTypeToString(event.getType());
+
     std::cout << "\nLocation   : ";
     retrievers.location(event);
 
