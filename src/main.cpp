@@ -2,16 +2,18 @@
 #include <string>
 #include <vector>
 #include <filesystem>
-#include <limits>
 
 #include "event.hpp"
 #include "ui.hpp"
 #include "input.hpp"
 #include "storage.hpp"
+#include "accounts.hpp"
+#include "menus.hpp"
 
 int main() {
     std::vector<Event> EventsList = {};
     const std::string filename = "events.xml";
+    const std::string usersFile = "users.txt";
 
     if (std::filesystem::exists(filename)) {
         if (XMLStorage::loadEvents(EventsList, filename)) {
@@ -22,67 +24,47 @@ int main() {
         }
     }
 
-    while (true) {
-        int option = -1;
+    AccountManager accounts(usersFile);
+    accounts.load();
 
-        std::cout << "[1] Display Events\n";
-        std::cout << "[2] Create Event\n";
-        std::cout << "[3] Edit Event\n";
-        std::cout << "[9] Exit\n";
-        std::cout << "\nCommand: ";
-
-        if (!(std::cin >> option)) {
-            if (std::cin.eof()) {
-                std::cerr << "Input closed. Unsaved changes may be lost.\n";
-                return 0;
-            }
-
-            std::cin.clear();
-            std::cin.ignore(
-                std::numeric_limits<std::streamsize>::max(), '\n'
-            );
-
-            std::cout << "Invalid input. Please enter a number.\n";
-            continue;
-        }
-
-        std::cin.ignore(
-            std::numeric_limits<std::streamsize>::max(), '\n'
-        );
-
-        switch (option) {
-            case 1: {
-                DisplayEvent::EventListTable(EventsList);
-                break;
-            }
-
-            case 2: {
-                EventEditInput::createEvent(EventsList);
-                break;
-            }
-
-            case 3: {
-                EventEditInput::chooseEventToEdit(EventsList);
-                break;
-            }
-
-            case 9: {
-                if (!XMLStorage::saveEvents(EventsList, filename)) {
-                    std::cerr << "Failed to save events.\n";
-                    break;
-                }
-
-                std::cout << "Events saved successfully.\n";
-                std::cout << "Exiting\n";
-                return 0;
-            }
-
-            default: {
-                std::cout << "Invalid option. Please try again.\n";
-                break;
-            }
-        }
+    // First run: make sure there is an administrator to log in with
+    if (!accounts.hasAdministrator()) {
+        accounts.createAdministrator("Administrator", "admin", "admin123");
+        accounts.save();
+        std::cout << "Created default administrator (username: admin, password: admin123)\n";
     }
 
+    ReportBoard reports;
+
+    Menus::printBanner();
+
+    while (true) {
+        User* user = Menus::welcomeScreen(accounts);
+        if (user == nullptr)
+            break;
+
+        bool loggedOut;
+        if (user->getRole() == Role::ADMINISTRATOR) {
+            Administrator* admin = accounts.findAdministrator(user->getUsername());
+            loggedOut = Menus::adminMenu(*admin, EventsList, reports, accounts);
+        } else {
+            loggedOut = Menus::participantMenu(*user, EventsList, reports, accounts);
+        }
+
+        user->logout();
+
+        if (!loggedOut)
+            break;
+    }
+
+    accounts.save();
+
+    if (!XMLStorage::saveEvents(EventsList, filename)) {
+        std::cerr << "Failed to save events.\n";
+        return 1;
+    }
+
+    std::cout << "Events saved successfully.\n";
+    std::cout << "Exiting\n";
     return 0;
 }
