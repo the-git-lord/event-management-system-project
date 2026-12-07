@@ -310,6 +310,17 @@ bool XMLStorage::saveEvents(
 
         element->InsertEndChild(priority);
 
+        XMLElement* cancelled = doc.NewElement("CancelledParticipants");
+
+        for (const User& user : event.getCancelledParticipants()) {
+            if (!validParticipant(user)) {
+                return false;
+            }
+
+            saveParticipant(doc, cancelled, user);
+        }
+
+        element->InsertEndChild(cancelled);
 
         root->InsertEndChild(element);
     }
@@ -426,7 +437,8 @@ if (hasRegistered || hasRegular || hasPriority) {
 const char* sections[] = {
     "RegisteredParticipants",
     "RegularWaitlist",
-    "PriorityWaitlist"
+    "PriorityWaitlist",
+    "CancelledParticipants"
 };
 
 for (const char* section : sections) {
@@ -527,6 +539,24 @@ if (priority != nullptr) {
         if (!event.addPriorityParticipant(*user)) {
             return false;
         }
+    }
+}
+XMLElement* cancelled =
+    element->FirstChildElement("CancelledParticipants");
+
+if (cancelled != nullptr) {
+    for (XMLElement* entry =
+             cancelled->FirstChildElement("Participant");
+         entry != nullptr;
+         entry = entry->NextSiblingElement("Participant")) {
+
+        auto user = loadParticipant(entry);
+
+        if (!user.has_value()) {
+            return false;
+        }
+
+        event.trackCancellation(*user);
     }
 }
             loadedEvents.push_back(event);

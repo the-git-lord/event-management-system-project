@@ -23,6 +23,7 @@ public:
     int getSize() const;
     bool isFull() const;
     const std::list<User>& getRegularParticipants() const;
+    const std::list<User>& getCancelledParticipants() const;
 
     User promoteParticipant();
     void cancelWaitlistMenu();

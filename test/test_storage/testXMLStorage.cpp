@@ -516,3 +516,112 @@ TEST_F(XMLStorageTest, UnknownEventTypeDefaultsToWorkshop) {
 
     EXPECT_EQ(loaded[0].getType(), EventType::WORKSHOP);
 }
+TEST_F(XMLStorageTest, SaveAndLoadCancellationHistory) {
+    std::vector<Event> events{createSampleEvent()};
+
+    Participant user("Alice Brown", "alice", "1234");
+
+    ASSERT_EQ(events[0].addParticipant(user),
+              RegisterCode::ADDED_TO_EVENT);
+
+    ASSERT_TRUE(events[0].removeEnrolledParticipant("alice"));
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    ASSERT_EQ(loaded[0].getCancelledParticipants().size(), 1u);
+
+    EXPECT_EQ(
+        loaded[0].getCancelledParticipants().front().getUsername(),
+        "alice"
+    );
+
+    EXPECT_FALSE(loaded[0].isEnrolled("alice"));
+}
+TEST_F(XMLStorageTest, PreserveRepeatedCancellations) {
+    std::vector<Event> events{createSampleEvent()};
+
+    Participant user("Alice Brown", "alice", "1234");
+
+    for (int i = 0; i < 2; i++) {
+        ASSERT_EQ(events[0].addParticipant(user),
+                  RegisterCode::ADDED_TO_EVENT);
+
+        ASSERT_TRUE(events[0].removeEnrolledParticipant("alice"));
+    }
+
+    ASSERT_EQ(events[0].addParticipant(user),
+              RegisterCode::ADDED_TO_EVENT);
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_EQ(loaded[0].getCancelledParticipants().size(), 2u);
+    EXPECT_TRUE(loaded[0].isEnrolled("alice"));
+}
+TEST_F(XMLStorageTest, MissingCancellationSection) {
+    std::vector<Event> events{createSampleEvent()};
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    tinyxml2::XMLDocument doc;
+    ASSERT_EQ(doc.LoadFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    auto* event = doc.RootElement()->FirstChildElement("Event");
+    ASSERT_NE(event, nullptr);
+
+    auto* cancelled =
+        event->FirstChildElement("CancelledParticipants");
+
+    ASSERT_NE(cancelled, nullptr);
+    event->DeleteChild(cancelled);
+
+    ASSERT_EQ(doc.SaveFile(filename.c_str()),
+              tinyxml2::XML_SUCCESS);
+
+    std::vector<Event> loaded;
+
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    EXPECT_TRUE(loaded[0].getCancelledParticipants().empty());
+}
+TEST_F(XMLStorageTest, SaveAndLoadWaitlistCancellation) {
+    std::vector<Event> events{createSampleEvent()};
+
+    Participant first("Alice Brown", "alice", "1234");
+    Participant second("John Smith", "john", "1234");
+
+    ASSERT_TRUE(events[0].Waitlist::addParticipant(first));
+    ASSERT_TRUE(events[0].addPriorityParticipant(second));
+
+    ASSERT_TRUE(events[0].removeParticipant(first));
+    ASSERT_TRUE(events[0].removeParticipant(second));
+
+    ASSERT_TRUE(XMLStorage::saveEvents(events, filename));
+
+    std::vector<Event> loaded;
+    ASSERT_TRUE(XMLStorage::loadEvents(loaded, filename));
+    ASSERT_EQ(loaded.size(), 1u);
+
+    ASSERT_EQ(loaded[0].getCancelledParticipants().size(), 2u);
+
+    EXPECT_EQ(
+        loaded[0].getCancelledParticipants().front().getUsername(),
+        "alice"
+    );
+
+    EXPECT_EQ(
+        loaded[0].getCancelledParticipants().back().getUsername(),
+        "john"
+    );
+
+    EXPECT_EQ(loaded[0].getSize(), 0);
+}

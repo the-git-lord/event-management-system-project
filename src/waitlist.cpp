@@ -30,6 +30,7 @@ bool Waitlist::removeParticipant(const User name) {
          it != priorityParticipants.end(); it++) {
 
         if (it->getUsername() == name.getUsername()) {
+            trackCancellation(*it);
             priorityParticipants.erase(it);
             return true;
         }
@@ -39,6 +40,7 @@ bool Waitlist::removeParticipant(const User name) {
          it != participants.end(); it++) {
 
         if (it->getUsername() == name.getUsername()) {
+            trackCancellation(*it);
             participants.erase(it);
             return true;
         }
@@ -114,6 +116,10 @@ void Waitlist::cancelWaitlistMenu() {
 
 void Waitlist::trackCancellation(const User name) {
     cancelledParticipants.push_back(name);
+}
+
+const std::list<User>& Waitlist::getCancelledParticipants() const {
+    return cancelledParticipants;
 }
 
 void Waitlist::joinWaitlistMenu(const std::list<User>& users) {
