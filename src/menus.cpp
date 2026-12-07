@@ -88,6 +88,9 @@ bool Menus::participantMenu(User& user, std::vector<Event>& events,
         std::cout << "[2] Register for Event\n";
         std::cout << "[3] Cancel Registration\n";
         std::cout << "[4] Report a User\n";
+        std::cout << "[5] My Registered Events\n";
+        std::cout << "[6] My Waitlist Position\n";
+        std::cout << "[7] My Cancellation History\n";
         std::cout << "[8] Log Out\n";
         std::cout << "[9] Exit\n";
 
@@ -103,6 +106,15 @@ bool Menus::participantMenu(User& user, std::vector<Event>& events,
             RegistrationInput::cancelRegistration(events, user);
         } else if (choice == "4") {
             reportUserMenu(user, reports, accounts);
+        } else if (choice == "5") {
+             Waitlist waitlist;
+                waitlist.viewRegisteredEvents(events, user.getUsername());
+        } else if (choice == "6") {
+             Waitlist waitlist;
+                waitlist.viewWaitlistPosition(events, user.getUsername());
+        } else if (choice == "7") {
+            Waitlist waitlist;
+                waitlist.viewCancellationHistory(events, user.getUsername());
         } else if (choice == "8") {
             std::cout << "Logged out.\n";
             return true;
