@@ -160,3 +160,61 @@ TEST(TestWaitlistFunctionality, UsernameNumber) {
         "Michael", "James", "Smith", users),
         "MichaelJamesSmith2");
 }
+
+TEST(TestWaitlistFunctionality, RegularWaitlistPosition) {
+    Waitlist waitlist;
+
+    User first = Participant("Michael", "A", "1");
+    User second = Participant("Alex", "B", "2");
+
+    waitlist.addParticipant(first);
+    waitlist.addParticipant(second);
+
+    ASSERT_EQ(waitlist.getWaitlistPosition("A"), 1);
+    ASSERT_EQ(waitlist.getWaitlistPosition("B"), 2);
+}
+
+TEST(TestWaitlistFunctionality, PriorityWaitlistPosition) {
+    Waitlist waitlist;
+
+    User first = Participant("Michael", "A", "1");
+    User second = Participant("Alex", "B", "2");
+
+    waitlist.addParticipant(first);
+    waitlist.addPriorityParticipant(second);
+
+    ASSERT_EQ(waitlist.getWaitlistPosition("B"), 1);
+    ASSERT_EQ(waitlist.getWaitlistPosition("A"), 2);
+}
+
+TEST(TestWaitlistFunctionality, WaitlistPositionNotFound) {
+    Waitlist waitlist;
+
+    ASSERT_EQ(waitlist.getWaitlistPosition("A"), 0);
+}
+
+TEST(TestWaitlistFunctionality, RegisteredParticipant) {
+    Event event = createValidEvent();
+
+    User user = Participant("Michael", "A", "1");
+
+    event.addParticipant(user);
+
+    ASSERT_TRUE(event.isEnrolled("A"));
+    ASSERT_FALSE(event.isEnrolled("B"));
+}
+
+TEST(TestWaitlistFunctionality, CancellationHistory) {
+    Waitlist waitlist;
+
+    User user = Participant("Michael", "A", "1");
+
+    waitlist.trackCancellation(user);
+
+    ASSERT_EQ(waitlist.getCancelledParticipants().size(), 1);
+
+    ASSERT_STREQ(
+        waitlist.getCancelledParticipants().front().getUsername().c_str(),
+        user.getUsername().c_str()
+    );
+}
