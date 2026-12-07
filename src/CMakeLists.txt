@@ -73,7 +73,10 @@ target_include_directories(UI
   ${PROJECT_SOURCE_DIR}/headers
 )
 
-add_library(Input input.cpp)
+add_library(Input
+  input.cpp
+  registration_input.cpp
+)
 target_link_libraries(Input
   PRIVATE
   Event
