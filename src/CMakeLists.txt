@@ -97,6 +97,17 @@ target_include_directories(Storage
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
 )
+add_library(Accounts accounts.cpp)
+target_link_libraries(Accounts
+  PUBLIC
+  Admin
+  User
+)
+target_include_directories(Accounts
+  PUBLIC
+  ${PROJECT_SOURCE_DIR}/headers
+)
+
 add_executable(runapp main.cpp)
 target_link_libraries(runapp
   PRIVATE
@@ -108,6 +119,7 @@ target_link_libraries(runapp
   UI
   Input
   Storage
+  Accounts
 )
 
 target_include_directories(runapp
