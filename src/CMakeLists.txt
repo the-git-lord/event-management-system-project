@@ -1,4 +1,10 @@
-add_library(Event event.cpp)
+add_library(Event
+  events/event.cpp
+  events/workshop.cpp
+  events/conference.cpp
+  events/training.cpp
+  events/community.cpp
+)
 target_link_libraries(Event
   PRIVATE
   User
@@ -7,6 +13,7 @@ target_link_libraries(Event
 target_include_directories(Event
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
+  ${PROJECT_SOURCE_DIR}/headers/events
 )
 
 add_library(Waitlist waitlist.cpp)
@@ -17,6 +24,7 @@ target_link_libraries(Waitlist
 target_include_directories(Waitlist
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
+  ${PROJECT_SOURCE_DIR}/headers/events
 )
 
 add_library(Report report.cpp)
@@ -65,12 +73,51 @@ target_include_directories(UI
   ${PROJECT_SOURCE_DIR}/headers
 )
 
-add_library(Input input.cpp)
+add_library(Input
+  input.cpp
+  registration_input.cpp
+)
 target_link_libraries(Input
   PRIVATE
   Event
 )
 target_include_directories(Input
+  PUBLIC
+  ${PROJECT_SOURCE_DIR}/headers
+)
+add_library(Storage storage.cpp)
+
+target_link_libraries(Storage
+  PUBLIC
+  Event
+  tinyxml2::tinyxml2
+)
+
+target_include_directories(Storage
+  PUBLIC
+  ${PROJECT_SOURCE_DIR}/headers
+)
+add_library(Accounts accounts.cpp)
+target_link_libraries(Accounts
+  PUBLIC
+  Admin
+  User
+)
+target_include_directories(Accounts
+  PUBLIC
+  ${PROJECT_SOURCE_DIR}/headers
+)
+
+add_library(Menus menus.cpp)
+target_link_libraries(Menus
+  PUBLIC
+  Accounts
+  Input
+  UI
+  Event
+  Report
+)
+target_include_directories(Menus
   PUBLIC
   ${PROJECT_SOURCE_DIR}/headers
 )
@@ -85,6 +132,9 @@ target_link_libraries(runapp
   Report
   UI
   Input
+  Storage
+  Accounts
+  Menus
 )
 
 target_include_directories(runapp

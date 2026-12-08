@@ -1,4 +1,4 @@
-add_executable(TestEventCreation testEventCreationMain.cpp)
+add_executable(TestEventCreation testEventCreation.cpp)
 target_link_libraries(TestEventCreation
   PRIVATE
   Event
@@ -7,8 +7,17 @@ target_link_libraries(TestEventCreation
   GTest::gtest_main
 )
 
-add_executable(TestEventUserRegistration testEventUserRegistrationMain.cpp)
+add_executable(TestEventUserRegistration testEventUserRegistration.cpp)
 target_link_libraries(TestEventUserRegistration
+  PRIVATE
+  Event
+  EventCreationHelperFunctions
+  UserRegistrationHelperFunctions
+  GTest::gtest_main
+)
+
+add_executable(TestEventRegistrationDeadline testEventRegistrationDeadline.cpp)
+target_link_libraries(TestEventRegistrationDeadline
   PRIVATE
   Event
   EventCreationHelperFunctions
@@ -19,3 +28,4 @@ target_link_libraries(TestEventUserRegistration
 include(GoogleTest)
 gtest_discover_tests(TestEventCreation)
 gtest_discover_tests(TestEventUserRegistration)
+gtest_discover_tests(TestEventRegistrationDeadline)

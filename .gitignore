@@ -77,3 +77,6 @@ admin_test
 # Editor / OS files
 .vscode/
 .DS_Store
+/events.xml
+/events.xml.tmp
+/users.txt

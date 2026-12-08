@@ -12,6 +12,10 @@ class Administrator : public User {
 public:
     Administrator(std::string name, std::string username, std::string password);
 
+    // Rebuild a saved administrator from its salt and hash (no plain password needed)
+    static Administrator restore(std::string name, std::string username,
+                                 std::string salt, std::string hash);
+
     // All actions return false if the administrator is not logged in, true otherwise
     bool createEvent(std::vector<Event>& events, Event event);
     bool deleteEvent(std::vector<Event>& events, std::string eventName);
