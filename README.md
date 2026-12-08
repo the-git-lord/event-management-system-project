@@ -1,85 +1,217 @@
-# event-management-system-project
+# Event Management System
 
-## Data Stored
-### Events
-- Event name
-- Date and time
-- Location
-- Duration
-- Capacity
+## Project Overview
 
-### Participants
-- Name
+The Event Management System is a C++ application designed
+to help event organizers manage events, participant
+registrations, capacity, cancellations, and waitlists.
+
+The system provides separate menus for administrators
+and participants and saves important data so that it
+can be accessed after restarting the application.
+
+## Team Members
+
+- Aditi Jitta
+- Raghav
+- Kesh
 
 ## Functionality
-- Create events
-- Capacity management
-- Waitlist management
-- Participant cancellation
-- Reporting and admin capabilities
+
+### Administrator
+
+- Log in and log out
+- Create, display, edit, and delete events
+- Manage event capacity
+- View registered and waitlisted participants
+- Review and handle user reports
+- Warn, ban, and unban participants
+
+### Participant
+
+- Create an account with a unique username
+- Log in and log out
+- View available events
+- Register for events
+- Automatically join the waitlist when an event is full
+- Cancel registrations or waitlist entries
+- View registered events
+- View waitlist positions
+- View cancellation history
+- Report other users
+
+### Waitlist Management
+
+- Regular and priority waitlists
+- Waitlist capacity management
+- Automatic promotion when a registered participant cancels
+- Priority participants are promoted before regular participants
+- Duplicate registration prevention
+- Cancellation history tracking
+
+### Event Categories
+
+The system supports four event categories:
+
+- Workshop
+- Conference
+- Training
+- Community
+
 ## Requirements
 
 - CMake 3.23 or newer
 - A C++ compiler that supports C++26
-- Internet connection for downloading GoogleTest during the initial setup
+- Git
+- Internet connection for initial dependency downloads
+
+The project uses GoogleTest for automated testing
+and TinyXML2 for XML data storage.
+
+Both dependencies are downloaded through CMake.
 
 ## How to Build and Run
 
-### 1. Build the project
+### 1. Build the Project
 
-Open a terminal in the project folder and run:
-
-```bash
-cmake -S . -B build-tests
-cmake --build build-tests
-```
-
-### 2. Run the application
+Open a terminal in the project directory and run:
 
 ```bash
-./build-tests/src/runapp
+cmake -S . -B build
+cmake --build build
 ```
 
-The application displays a menu where users can create,
-display, and edit events.
-
-### 3. Run the tests
+### 2. Run the Application
 
 ```bash
-ctest --test-dir build-tests --output-on-failure
+./build/src/runapp
 ```
 
-The project uses GoogleTest to test its functionality.
+Alternatively:
+
+```bash
+./runapp.sh
+```
+
+The application displays a welcome screen where users
+can log in, create a participant account, or exit.
+
+### 3. Administrator Login
+
+A default administrator account is created when no
+administrator account exists.
+
+For local demonstration purposes:
+
+- Username: admin
+- Password: admin123
+
+These default credentials are intended for demonstration
+and are not suitable for production use.
+
+### 4. Run Automated Tests
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+Alternatively:
+
+```bash
+./test.sh
+```
+
+## Data Collected and Stored
+
+### Event Information
+
+- Event name
+- Event category
+- Start and end date and time
+- Location (building and room)
+- Event duration
+- Maximum capacity
+- Registered participants
+- Regular waitlist
+- Priority waitlist
+- Cancellation history
+
+### User Information
+
+- Name
+- Unique username
+- Password salt and hash
+- User role
+- Warning count
+- Ban status
+
+Plain-text passwords are not stored.
+
+The Participant class also supports participant types
+for workshops, conferences, training, and community events.
+
+## Data Persistence
+
+The application uses two files to preserve data.
+
+### events.xml
+
+Stores event information, registered participants,
+regular and priority waitlists, and cancellation history.
+
+XML data is saved using TinyXML2 and loaded when
+the application starts.
+
+### users.txt
+
+Stores account information, password hashes and salts,
+user roles, warnings, and ban status.
+
+Event and account information can be restored after
+closing and restarting the application.
+
 ## Project Directory Structure
-
-The project is organized into separate folders for the main code, header files, and tests.
 
 ```text
 event-management-system-project/
+├── .github/
+│   └── workflows/
 ├── headers/
+│   ├── events/
+│   ├── accounts.hpp
 │   ├── admin.hpp
-│   ├── event.hpp
 │   ├── input.hpp
+│   ├── menus.hpp
+│   ├── password.hpp
+│   ├── registration_input.hpp
 │   ├── report.hpp
+│   ├── storage.hpp
 │   ├── ui.hpp
 │   ├── user.hpp
 │   └── waitlist.hpp
 ├── src/
-│   ├── CMakeLists.txt
+│   ├── events/
+│   ├── accounts.cpp
 │   ├── admin.cpp
-│   ├── event.cpp
 │   ├── input.cpp
 │   ├── main.cpp
+│   ├── menus.cpp
+│   ├── password.cpp
+│   ├── registration_input.cpp
 │   ├── report.cpp
+│   ├── storage.cpp
 │   ├── ui.cpp
-│   ├── user.cpp
-│   └── waitlist.cpp
+│   └── CMakeLists.txt
 ├── test/
 │   ├── shared/
+│   ├── test_accounts/
 │   ├── test_event/
 │   ├── test_event_waitlist/
+│   ├── test_registration/
+│   ├── test_storage/
 │   ├── test_user_admin/
-│   └── test_user_participant/
+│   ├── test_user_participant/
+│   └── test_user_security/
 ├── CMakeLists.txt
 ├── Makefile
 ├── build.sh
@@ -88,18 +220,22 @@ event-management-system-project/
 └── README.md
 ```
 
-### What Each Folder Contains
+## Software Architecture
 
-- **`headers/`** contains the C++ header files where classes and functions are declared.
-- **`src/`** contains the C++ source files that implement the application's features.
-- **`test/`** contains GoogleTest test cases for events, participants, waitlists, and admin functionality.
-- **`CMakeLists.txt`** configures how the project is built.
-- **`build.sh`, `runapp.sh`, and `test.sh`** are scripts for building, running, and testing the project.
-- **`README.md`** explains the project and how to use it.
+- User: Manages user information and authentication.
+- Participant: Represents users who register for events.
+- Administrator: Handles administrative actions and reports.
+- Event: Manages event details, capacity, and registrations.
+- Waitlist: Manages waiting participants and cancellations.
+- AccountManager: Manages user accounts and account persistence.
+- Password: Handles password hashing and verification.
+- XMLStorage: Saves and loads event information.
+- RegistrationInput: Handles registration and cancellation.
+- Menus: Connects application functionality to user menus.
+- UI and Input: Handle display and user input.
+- ReportBoard: Manages user reports.
 
 ## Class Dependency Chart
-
-This diagram shows the main class relationships in the Event Management System.
 
 ```mermaid
 classDiagram
@@ -107,50 +243,52 @@ classDiagram
     User <|-- Administrator
     Waitlist <|-- Event
 
-    Event ..> User : includes
-    Waitlist ..> User : includes
-    Administrator ..> Event : includes
-    Administrator ..> Report : includes
+    Event <|-- Workshop
+    Event <|-- Conference
+    Event <|-- Training
+    Event <|-- Community
 
-    class User
-    class Participant
-    class Administrator
-    class Waitlist
-    class Event
-    class Report
+    Event ..> User
+    Waitlist ..> User
+    Administrator ..> Event
+    Administrator ..> Report
+    AccountManager ..> User
+    AccountManager ..> Administrator
+    XMLStorage ..> Event
+    RegistrationInput ..> Event
+    RegistrationInput ..> User
+    Menus ..> AccountManager
+    Menus ..> RegistrationInput
+    Menus ..> ReportBoard
 ```
 
-The solid arrows show inheritance between classes.
-The dotted arrows show header dependencies.
-## Data Collected and Stored
+## Testing and Continuous Integration
 
-Our Event Management System keeps track of information about events and users.
+The project uses GoogleTest for automated testing.
 
-### Event Information
+Tests cover:
 
-For each event, the program stores:
+- Event creation and validation
+- Event categories
+- Participant registration
+- Duplicate registration prevention
+- Waitlist management and promotion
+- Cancellation history
+- Administrator actions
+- User reporting
+- Password hashing and authentication
+- Account management and persistence
+- XML data persistence
 
-- Event name
-- Maximum number of participants
-- Start and end date and time
-- Location (building and room)
-- Event duration
-- Registered participants
+The latest verified local test run passed all 146 tests.
 
-### User and Participant Information
+GitHub Actions is used for continuous integration
+to automatically build and test the project.
 
-The User class stores details like name, username, password, role, login status, warnings, and whether a user is banned.
+## Known Limitations and Future Improvements
 
-The Participant class also keeps track of different participant types for workshops, conferences, training, and community events.
-
-### Waitlist Information
-
-When an event is full, the waitlist can keep track of participants waiting for a spot.
-
-### How Data Is Stored
-
-Right now, the application stores data in memory while the program is running. It uses C++ containers like `std::vector` and `std::forward_list` to manage participants.
-
-The project does not currently save this information to a file or database. This means that when the program closes, the information is lost.
-
-Adding permanent data storage is something that could be improved in the future.
+- The application currently uses a terminal-based interface.
+- User reports are not currently persisted between sessions.
+- A graphical user interface could be added in the future.
+- Additional event search and filtering options could be added.
+- Authentication security could be improved for production use.

@@ -17,6 +17,20 @@ enum class RegisterCode {
 	REJECTED_ALREADY_ENROLLED
 };
 
+enum class EventType {
+	WORKSHOP,
+	CONFERENCE,
+	TRAINING,
+	COMMUNITY
+};
+
+// Text for each type ("WORKSHOP", ...), used for display and for saving to XML
+std::string eventTypeToString(EventType type);
+
+// Turns saved text like "WORKSHOP" back into a type.
+// Returns false if the text is not a known type.
+bool eventTypeFromString(std::string text, EventType& type);
+
 typedef struct Location {
 	std::string building;
 	std::string room;
@@ -28,9 +42,11 @@ private:
 	unsigned int enrolled;
 	
 	std::string name;
+	EventType type;
 	unsigned int capacity;
 	struct tm *startTime;
 	struct tm *endTime;
+	struct tm *deadline;
 	Location location;
 	double duration;
 
@@ -45,11 +61,12 @@ public:
 	Event();
 	virtual ~Event() = default;
 	
-	RegisterCode addParticipant(User name);
+	virtual RegisterCode addParticipant(User name);
 	bool removeEnrolledParticipant(std::string username);
 	bool isEnrolled(std::string username) const;
 	
 	void setName(std::string name);
+	void setType(EventType type);
 	void setCapacity(int capacity);
 	void setStartTime(int minute, int hour, int day, int month, int year);
 	void setStartTime(struct tm* time);
@@ -61,11 +78,13 @@ public:
 	std::forward_list<User> getParticipants() const;
 	unsigned int getEnrolledSize();
 	std::string getName();
+	EventType getType() const;
 	unsigned int getCapacity();
 	struct tm* getStartTime();
 	struct tm* getEndTime();
 	Location getLocation();
 	double getDurationDays();
+	int getRemainingCapacity();
 };
 
 #endif

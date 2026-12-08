@@ -2,7 +2,39 @@
 
 #include "event.hpp"
 
+std::string eventTypeToString(EventType type) {
+	switch (type) {
+	case EventType::WORKSHOP:
+		return "WORKSHOP";
+	case EventType::CONFERENCE:
+		return "CONFERENCE";
+	case EventType::TRAINING:
+		return "TRAINING";
+	case EventType::COMMUNITY:
+		return "COMMUNITY";
+	}
+
+	return "WORKSHOP";
+}
+
+bool eventTypeFromString(std::string text, EventType& type) {
+	if (text == "WORKSHOP") {
+		type = EventType::WORKSHOP;
+	} else if (text == "CONFERENCE") {
+		type = EventType::CONFERENCE;
+	} else if (text == "TRAINING") {
+		type = EventType::TRAINING;
+	} else if (text == "COMMUNITY") {
+		type = EventType::COMMUNITY;
+	} else {
+		return false;
+	}
+
+	return true;
+}
+
 Event::Event() {
+	this->type = EventType::WORKSHOP;
 	this->enrolled = 0;
     this->capacity = 0;
 
@@ -46,8 +78,11 @@ RegisterCode Event::addParticipant(User user) {
 	}
 
     if (getEnrolledSize() >= capacity) {
-		Waitlist::addParticipant(user);
-		return RegisterCode::ADDED_TO_WAITLIST;
+		// The waitlist has its own limit, so it can refuse too
+		if (Waitlist::addParticipant(user))
+			return RegisterCode::ADDED_TO_WAITLIST;
+		
+		return RegisterCode::REJECTED_NO_AVAILABLE_SPACE;
     }
 
 	Event::participants.push_front(user);
@@ -59,12 +94,25 @@ bool Event::removeEnrolledParticipant(std::string username) {
 	if (!isEnrolled(username))
 		return false;
 	
+	// Remember who cancelled before removing them
+	for (const User& user : participants) {
+		if (user.getUsername() == username) {
+			trackCancellation(user);
+			break;
+		}
+	}
+
 	participants.remove_if([&username](const User& user) {
 		return user.getUsername() == username;
 	});
 	enrolled--;
 
-	// TODO: move the next person off the waitlist into the open spot
+	// Fill the open spot from the waitlist (priority list first)
+	if (hasParticipants()) {
+		participants.push_front(promoteParticipant());
+		enrolled++;
+	}
+	
 	return true;
 }
 
@@ -183,6 +231,11 @@ unsigned int Event::getEnrolledSize() {
 }
 
 std::string Event::getName() { return this->name; }
+EventType Event::getType() const { return this->type; }
+
+void Event::setType(EventType type) { 
+	this->type = type; 
+}
 unsigned int Event::getCapacity() { return this->capacity; }
 struct tm* Event::getStartTime() { return this->startTime; }
 struct tm* Event::getEndTime() { return this->endTime; }
@@ -198,3 +251,5 @@ double Event::getDurationDays() {
 
 	return this->duration;
 }
+
+int Event::getRemainingCapacity() { return capacity - enrolled; }

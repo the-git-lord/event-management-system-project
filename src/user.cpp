@@ -3,22 +3,55 @@
 User::User(std::string name, std::string username, std::string password, Role role) {
 	this->name = name;
 	this->username = username;
-	this->password = password;
+	this->passwordSalt = generateSalt();
+	this->passwordHash = hashPassword(password, this->passwordSalt);
 	this->role = role;
 	this->loggedIn = false;
 	this->warnings = 0;
 	this->banned = false;
 }
+User User::restoreUser(
+    std::string name,
+    std::string username,
+    std::string salt,
+    std::string hash,
+    Role role,
+    int warnings,
+    bool banned) {
 
+    User user(name, username, "", role);
+
+    user.passwordSalt = salt;
+    user.passwordHash = hash;
+    user.warnings = warnings;
+    user.banned = banned;
+    user.loggedIn = false;
+
+    return user;
+}
 bool User::login(std::string username, std::string password) {
-	// TODO: store a hashed password instead of the plain text password
-	if (username == this->username && password == this->password) {
+	// Hash what was typed with the user's salt and compare the hashes
+	if (username == this->username && hashPassword(password, this->passwordSalt) == this->passwordHash) {
 		this->loggedIn = true;
 	} else {
 		this->loggedIn = false;
 	}
 
 	return this->loggedIn;
+}
+
+bool User::login(const PasswordFile& file, std::string username, std::string password) {
+	if (username == this->username && file.verify(username, password)) {
+		this->loggedIn = true;
+	} else {
+		this->loggedIn = false;
+	}
+
+	return this->loggedIn;
+}
+
+bool User::saveCredentials(PasswordFile& file) const {
+	return file.save(this->username, this->passwordSalt, this->passwordHash);
 }
 
 void User::logout() {
@@ -31,6 +64,14 @@ std::string User::getName() const {
 
 std::string User::getUsername() const {
 	return this->username;
+}
+
+std::string User::getPasswordSalt() const {
+	return this->passwordSalt;
+}
+
+std::string User::getPasswordHash() const {
+	return this->passwordHash;
 }
 
 Role User::getRole() const {
@@ -51,6 +92,16 @@ int User::getWarningCount() const {
 
 bool User::isBanned() const {
 	return this->banned;
+}
+
+bool User::reportUser(ReportBoard& board, const User& reportedUser, ReportReason reason, std::string details) {
+
+	if (!this->loggedIn) {
+		return false;
+	}
+
+	int id = board.fileReport(this->username, reportedUser.getUsername(), reason, details);
+	return id != -1;
 }
 
 Participant::Participant(std::string name, std::string username, std::string password)

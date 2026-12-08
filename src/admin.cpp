@@ -3,6 +3,14 @@
 Administrator::Administrator(std::string name, std::string username, std::string password)
     : User(name, username, password, Role::ADMINISTRATOR) {}
 
+Administrator Administrator::restore(std::string name, std::string username,
+                                     std::string salt, std::string hash) {
+    Administrator admin(name, username, "");
+    admin.passwordSalt = salt;
+    admin.passwordHash = hash;
+    return admin;
+}
+
 bool Administrator::createEvent(std::vector<Event>& events, Event event) {
     if (!hasAdminPrivileges()) 
         return false;
@@ -137,4 +145,11 @@ bool Administrator::dismissReport(Report& report) {
 
     report.dismiss();
     return true;
+}
+
+std::vector<Report*> Administrator::viewOpenReports(ReportBoard& board) {
+    if (!hasAdminPrivileges())
+        return {};
+
+    return board.getOpenReports();
 }
